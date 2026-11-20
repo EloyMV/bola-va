@@ -60,6 +60,7 @@ void main() {
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Elige día y hora'), findsNothing);
     const tarjetaFinal = ValueKey<String>('espacio-card-pro');
     expect(find.byType(EspacioTarjeta), findsNWidgets(6));
     await tester.ensureVisible(find.byKey(tarjetaFinal));

@@ -44,24 +44,20 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('Ambos botones abren el mismo espacio y el turno seleccionado', (
+  testWidgets('El botón de reserva abre el turno seleccionado', (
     tester,
   ) async {
     await abrir(tester);
-    for (var i = 0; i < 2; i++) {
-      final botones = find.widgetWithText(FilledButton, 'Reservar');
-      expect(botones, findsNWidgets(2));
-      await tester.ensureVisible(botones.at(i));
-      await tester.tap(botones.at(i));
-      await tester.pumpAndSettle();
-      final formulario = tester.widget<NuevaReservaScreen>(
-        find.byType(NuevaReservaScreen),
-      );
-      expect(formulario.espacio!.id, 'central');
-      expect(formulario.turnoInicial, isNotNull);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-    }
+    final botones = find.widgetWithText(FilledButton, 'Reservar');
+    expect(botones, findsOneWidget);
+    await tester.ensureVisible(botones);
+    await tester.tap(botones);
+    await tester.pumpAndSettle();
+    final formulario = tester.widget<NuevaReservaScreen>(
+      find.byType(NuevaReservaScreen),
+    );
+    expect(formulario.espacio!.id, 'central');
+    expect(formulario.turnoInicial, isNotNull);
     expect(tester.takeException(), isNull);
   });
 }

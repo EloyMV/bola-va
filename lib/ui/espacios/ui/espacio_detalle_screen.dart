@@ -100,8 +100,6 @@ class _DetalleState extends State<EspacioDetalleScreen> {
                         const SizedBox(height: AppEspaciado.md),
                         GaleriaEspacio(espacio: espacio, altura: 180),
                         const SizedBox(height: AppEspaciado.md),
-                        _reservar(espacio),
-                        const SizedBox(height: AppEspaciado.md),
                         SeccionContenido(
                           titulo: 'Tu próximo partido',
                           icono: Icons.sports_tennis,
