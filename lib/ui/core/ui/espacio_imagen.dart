@@ -24,15 +24,15 @@ class EspacioImagen extends StatelessWidget {
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
         final pixeles = (ancho * MediaQuery.devicePixelRatioOf(context)).ceil();
-        // Agrupar anchos evita descargar otra imagen por cada pequeño cambio.
+        // Agrupar anchos permite reutilizar la imagen decodificada al redimensionar.
         final anchoImagen = ((pixeles / 128).ceil() * 128)
             .clamp(128, 1600)
             .toInt();
         return Semantics(
           image: true,
           label: 'Imagen de $etiqueta',
-          child: Image.network(
-            _urlParaAncho(anchoImagen),
+          child: Image.asset(
+            imagenUrl,
             height: altura,
             width: double.infinity,
             cacheWidth: anchoImagen,
@@ -48,18 +48,6 @@ class EspacioImagen extends StatelessWidget {
         );
       },
     );
-  }
-
-  String _urlParaAncho(int ancho) {
-    final uri = Uri.tryParse(imagenUrl);
-    if (uri == null || uri.host != 'images.unsplash.com') return imagenUrl;
-    final anchoOriginal = int.tryParse(uri.queryParameters['w'] ?? '');
-    final anchoPedido = anchoOriginal != null && anchoOriginal < ancho
-        ? anchoOriginal
-        : ancho;
-    return uri
-        .replace(queryParameters: {...uri.queryParameters, 'w': '$anchoPedido'})
-        .toString();
   }
 }
 

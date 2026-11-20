@@ -33,7 +33,8 @@ class ConfirmacionReservaScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const DatoEtiqueta(etiqueta: 'Actividad', valor: 'Pádel'),
+              DatoEtiqueta(etiqueta: 'Actividad', valor: reserva.actividad),
+              DatoEtiqueta(etiqueta: 'Usuario', valor: reserva.usuario.nombre),
               DatoEtiqueta(
                 etiqueta: 'Fecha',
                 valor: formatearFecha(reserva.inicio),
@@ -55,7 +56,9 @@ class ConfirmacionReservaScreen extends StatelessWidget {
                 etiqueta: 'Extras',
                 valor: reserva.extras.isEmpty
                     ? 'Ninguno'
-                    : reserva.extras.map((extra) => extra.nombre).join(', '),
+                    : reserva.extras
+                          .map((extra) => '${extra.nombre} (${extra.cantidad})')
+                          .join(', '),
               ),
             ],
           ),
@@ -69,24 +72,24 @@ class ConfirmacionReservaScreen extends StatelessWidget {
             children: [
               DatoEtiqueta(
                 etiqueta: 'Duración',
-                valor: '${formatearPrecio(reserva.duracionHoras)} horas',
+                valor: formatearDuracion(reserva.duracion),
               ),
               DatoEtiqueta(
                 etiqueta: 'Tarifa por hora',
-                valor: '${formatearPrecio(reserva.espacio.tarifaHora)} €/hora',
+                valor: '${formatearPrecio(reserva.tarifaHoraCentimos)} €/hora',
               ),
               LineaPrecio(
                 etiqueta: 'Subtotal alquiler',
-                importe: reserva.subtotalAlquiler,
+                importe: reserva.subtotalAlquilerCentimos,
               ),
               LineaPrecio(
                 etiqueta: 'Subtotal extras',
-                importe: reserva.subtotalExtras,
+                importe: reserva.subtotalExtrasCentimos,
               ),
               const Divider(height: AppEspaciado.lg),
               LineaPrecio(
                 etiqueta: 'Total por reserva',
-                importe: reserva.total,
+                importe: reserva.totalCentimos,
                 total: true,
               ),
             ],

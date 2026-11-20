@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/services/datos_demo.dart';
+import '../../core/aplicacion_scope.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../espacios/ui/espacios_screen.dart';
 import 'boton_acceso_social.dart';
@@ -20,7 +20,9 @@ class LoginScreen extends StatelessWidget {
     // Las tres formas de acceso abren el mismo usuario ficticio.
     navigator.pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(
-        builder: (_) => EspaciosScreen(nombreUsuario: DatosDemo.usuario.nombre),
+        builder: (_) => EspaciosScreen(
+          nombreUsuario: AplicacionScope.of(context).perfil.usuario.nombre,
+        ),
       ),
       (route) => false,
     );
@@ -50,7 +52,10 @@ class LoginScreen extends StatelessWidget {
                     CampoAcceso(
                       etiqueta: 'Correo electrónico',
                       icono: Icons.mail_outline,
-                      valorInicial: DatosDemo.usuario.correo,
+                      valorInicial: AplicacionScope.of(context)
+                          .perfil
+                          .usuario
+                          .correo,
                       tipoTeclado: TextInputType.emailAddress,
                     ),
                     const SizedBox(height: AppEspaciado.md),

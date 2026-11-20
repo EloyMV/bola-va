@@ -1,0 +1,17 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:proyecto/main.dart';
+import 'package:proyecto/ui/core/app_dependencias.dart';
+import 'package:proyecto/ui/core/aplicacion_scope.dart';
+
+// Estado exclusivo de cada caso, nunca compartido con la aplicación real.
+late AppDependencias datosPrueba;
+void prepararDatos() {
+  datosPrueba = AppDependencias(reloj: () => DateTime(2026, 11, 13, 8));
+}
+
+Future<void> pumpApp(WidgetTester tester, Widget widget) => tester.pumpWidget(
+  widget is MyApp
+      ? MyApp(key: widget.key, dependencias: datosPrueba)
+      : AplicacionScope(dependencias: datosPrueba, child: widget),
+);

@@ -1,3 +1,5 @@
+import '../../../soporte/aplicacion_prueba.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/data/services/datos_demo.dart';
@@ -15,10 +17,11 @@ Future<void> pulsar(WidgetTester tester, String texto) async {
 }
 
 void main() {
+  setUp(prepararDatos);
   testWidgets('Entrar acepta cualquier dato y no permite volver al login', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester, const MyApp());
     await tester.enterText(
       find.byType(TextFormField).at(0),
       'correo sin formato',
@@ -41,7 +44,7 @@ void main() {
     testWidgets('$proveedor abre la misma cuenta de demostración', (
       tester,
     ) async {
-      await tester.pumpWidget(const MyApp());
+      await pumpApp(tester, const MyApp());
       await pulsar(tester, 'Continuar con $proveedor');
 
       expect(find.text('Pistas de pádel'), findsOneWidget);
@@ -56,7 +59,7 @@ void main() {
   testWidgets('Registrarse abre registro y permite volver al mismo login', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester, const MyApp());
     await tester.enterText(find.byType(TextFormField).first, 'mi-correo');
     await pulsar(tester, 'Registrarse');
 
@@ -73,7 +76,7 @@ void main() {
   testWidgets('Cerrar sesión limpia el historial y permite acceder otra vez', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester, const MyApp());
     await pulsar(tester, 'Entrar');
     expect(find.byTooltip('Cerrar sesión'), findsNothing);
     await pulsar(tester, 'Perfil');
@@ -97,7 +100,8 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(
+      await pumpApp(
+        tester,
         MaterialApp(
           theme: AppTema.claro,
           builder: (context, child) => MediaQuery(

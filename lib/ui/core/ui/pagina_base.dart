@@ -15,6 +15,8 @@ class PaginaBase extends StatelessWidget {
     this.acciones,
     this.fondo,
     this.seccionActual,
+    this.desplazar = true,
+    this.pestanas,
   });
 
   final String titulo;
@@ -25,12 +27,15 @@ class PaginaBase extends StatelessWidget {
   final List<Widget>? acciones;
   final Widget? fondo;
   final SeccionPrincipal? seccionActual;
+  final bool desplazar;
+  final PreferredSizeWidget? pestanas;
 
   @override
   Widget build(BuildContext context) {
     final pagina = Scaffold(
       backgroundColor: fondo == null ? null : Colors.transparent,
       appBar: AppBar(
+        bottom: pestanas,
         automaticallyImplyLeading: seccionActual == null,
         toolbarHeight:
             (MediaQuery.textScalerOf(context).scale(18) + AppEspaciado.lg)
@@ -45,45 +50,47 @@ class PaginaBase extends StatelessWidget {
       ),
       bottomNavigationBar: NavegacionPrincipal(seccionActual: seccionActual),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final margen = constraints.maxWidth < 600
-                ? AppEspaciado.md
-                : AppEspaciado.lg;
-            final alturaMinima = (constraints.maxHeight - margen * 2)
-                .clamp(0.0, double.infinity)
-                .toDouble();
+        child: !desplazar
+            ? child
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final margen = constraints.maxWidth < 600
+                      ? AppEspaciado.md
+                      : AppEspaciado.lg;
+                  final alturaMinima = (constraints.maxHeight - margen * 2)
+                      .clamp(0.0, double.infinity)
+                      .toDouble();
 
-            return SingleChildScrollView(
-              padding: EdgeInsets.all(margen),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: alturaMinima),
-                child: Align(
-                  alignment: centrarContenido
-                      ? Alignment.center
-                      : Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: anchoMaximo),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (subtitulo != null) ...[
-                          Text(
-                            subtitulo!,
-                            style: Theme.of(context).textTheme.bodyLarge,
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.all(margen),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: alturaMinima),
+                      child: Align(
+                        alignment: centrarContenido
+                            ? Alignment.center
+                            : Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: anchoMaximo),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (subtitulo != null) ...[
+                                Text(
+                                  subtitulo!,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                ),
+                                const SizedBox(height: AppEspaciado.lg),
+                              ],
+                              child,
+                            ],
                           ),
-                          const SizedBox(height: AppEspaciado.lg),
-                        ],
-                        child,
-                      ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
-            );
-          },
-        ),
       ),
     );
 

@@ -1,3 +1,5 @@
+import '../../../soporte/aplicacion_prueba.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/data/services/datos_demo.dart';
@@ -16,10 +18,12 @@ Future<void> pulsar(WidgetTester tester, String texto) async {
 }
 
 void main() {
+  setUp(prepararDatos);
   testWidgets('Perfil muestra la cuenta y los controles de preferencias', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(theme: AppTema.claro, home: const PerfilScreen()),
     );
 
@@ -34,7 +38,7 @@ void main() {
     expect(find.byType(CheckboxListTile), findsOneWidget);
     expect(find.textContaining('Ejemplo fijo'), findsNothing);
     expect(find.text('Sobre Bola Va'), findsOneWidget);
-    expect(find.text('Versión 1.0.0 · Compilación 1'), findsOneWidget);
+    expect(find.text('Versión 1.1.0 · Compilación 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -43,7 +47,8 @@ void main() {
     (tester) async {
       final navigatorKey = GlobalKey<NavigatorState>();
       const rutaAnterior = Key('ruta-anterior-a-la-sesion');
-      await tester.pumpWidget(
+      await pumpApp(
+        tester,
         MaterialApp(
           navigatorKey: navigatorKey,
           theme: AppTema.claro,
@@ -83,7 +88,7 @@ void main() {
   testWidgets(
     'Las secciones comparten usuario y no acumulan rutas principales',
     (tester) async {
-      await tester.pumpWidget(const MyApp());
+      await pumpApp(tester, const MyApp());
       final campoCorreo = tester.widget<TextField>(
         find.byType(TextField).first,
       );
@@ -133,7 +138,8 @@ void main() {
 
     for (final tamano in [const Size(320, 568), const Size(1440, 900)]) {
       tester.view.physicalSize = tamano;
-      await tester.pumpWidget(
+      await pumpApp(
+        tester,
         MaterialApp(
           key: ValueKey(tamano),
           theme: AppTema.claro,

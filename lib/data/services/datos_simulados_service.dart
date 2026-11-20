@@ -1,0 +1,68 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/espacio_dto.dart';
+import '../models/usuario_dto.dart';
+import '../models/reserva_dto.dart';
+import '../models/comentario_dto.dart';
+import '../models/disponibilidad_dia_dto.dart';
+import 'datos_demo.dart';
+
+/// Fuente local de DTO. Cada aplicación posee su instancia y su estado.
+class DatosSimuladosService extends ChangeNotifier {
+  DatosSimuladosService({DateTime Function()? reloj})
+    : reloj = reloj ?? DateTime.now {
+    restablecer();
+  }
+  final DateTime Function() reloj;
+  late List<Map<String, Object?>> _espacios;
+  late Map<String, Object?> _usuario;
+  late List<Map<String, Object?>> _reservas;
+  late Map<String, List<Map<String, Object?>>> _comentarios;
+  int _secuencia = 0;
+  void restablecer() {
+    _espacios = DatosDemo.espacios
+        .map((e) => EspacioDto.fromDomain(e).toMap())
+        .toList();
+    _usuario = UsuarioDto.fromDomain(DatosDemo.usuario).toMap();
+    _reservas = DatosDemo.reservasIniciales(reloj())
+        .map((r) => ReservaDto.fromDomain(r).toMap())
+        .toList();
+    _comentarios = {
+      for (final e in DatosDemo.espacios)
+        e.id: e.opiniones
+            .map((c) => ComentarioDto.fromDomain(c).toMap())
+            .toList(),
+    };
+    _secuencia = 0;
+    notifyListeners();
+  }
+
+  List<EspacioDto> obtenerEspacios() =>
+      _espacios.map(EspacioDto.fromMap).toList();
+  UsuarioDto obtenerUsuario() => UsuarioDto.fromMap(_usuario);
+  List<ReservaDto> obtenerReservas() =>
+      _reservas.map(ReservaDto.fromMap).toList();
+  String siguienteId() => 'reserva-${++_secuencia}';
+  void guardarReserva(ReservaDto dto) {
+    final indice = _reservas.indexWhere((r) => r['id'] == dto.id);
+    if (indice < 0) {
+      _reservas.add(dto.toMap());
+    } else {
+      _reservas[indice] = dto.toMap();
+    }
+    notifyListeners();
+  }
+
+  List<ComentarioDto> obtenerComentarios(String id) =>
+      (_comentarios[id] ?? []).map(ComentarioDto.fromMap).toList();
+  void agregarComentario(String id, ComentarioDto dto) {
+    (_comentarios[id] ??= []).insert(0, dto.toMap());
+    notifyListeners();
+  }
+
+  List<DisponibilidadDiaDto> disponibilidad(String id, DateTime fecha) =>
+      DatosDemo.disponibilidadSemana(
+        id,
+        referencia: fecha,
+      ).map(DisponibilidadDiaDto.fromDomain).toList();
+}

@@ -1,6 +1,7 @@
+import '../../../soporte/aplicacion_prueba.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:proyecto/data/repositories/reservas_repository.dart';
 import 'package:proyecto/domain/models/reserva.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/core/ui/espacio_tarjeta.dart';
@@ -9,14 +10,14 @@ import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
 
 void main() {
+  setUp(prepararDatos);
   final fechaDemo = DateTime(2026, 11, 9, 23, 59);
-  setUp(ReservasRepository.restablecer);
-  tearDown(ReservasRepository.restablecer);
 
   testWidgets('Muestra tarjetas compactas con imagen y datos principales', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(
         theme: AppTema.claro,
         home: MisReservasScreen(fechaActual: fechaDemo),
@@ -42,7 +43,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: panoramica, matching: find.text('De 10:00 a 11:30')),
+      find.descendant(of: panoramica, matching: find.text('De 12:00 a 13:30')),
       findsOneWidget,
     );
     expect(
@@ -78,7 +79,8 @@ void main() {
   testWidgets('Los detalles mantienen accesible la información secundaria', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(
         theme: AppTema.claro,
         home: MisReservasScreen(fechaActual: fechaDemo),
@@ -120,10 +122,11 @@ void main() {
   testWidgets('Oculta las reservas del día anterior y conserva las de hoy', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(
         theme: AppTema.claro,
-        home: MisReservasScreen(fechaActual: DateTime(2026, 11, 15, 23, 59)),
+        home: MisReservasScreen(fechaActual: DateTime(2026, 11, 15, 8)),
       ),
     );
 
@@ -142,7 +145,8 @@ void main() {
   testWidgets('Mantiene visibles las reservas de fechas futuras', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(
         theme: AppTema.claro,
         home: MisReservasScreen(fechaActual: DateTime(2026, 11, 14, 23, 59)),
@@ -159,7 +163,8 @@ void main() {
   testWidgets('Cancelar pide confirmación y actualiza solo al aceptar', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(
         theme: AppTema.claro,
         home: MisReservasScreen(fechaActual: fechaDemo),
@@ -215,7 +220,8 @@ void main() {
   testWidgets('Permite navegar desde reservas a Inicio y Perfil', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(
         theme: AppTema.claro,
         home: MisReservasScreen(fechaActual: fechaDemo),
@@ -237,7 +243,8 @@ void main() {
   testWidgets('Una cancelación se conserva al cambiar de sección y regresar', (
     tester,
   ) async {
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(
         theme: AppTema.claro,
         home: MisReservasScreen(fechaActual: fechaDemo),
@@ -258,7 +265,7 @@ void main() {
     expect(find.byType(MisReservasScreen), findsOneWidget);
     expect(panoramica, findsNothing);
     expect(
-      ReservasRepository.reservas.value.first.estado,
+      datosPrueba.reservasRepository.todas.first.estado,
       EstadoReserva.cancelada,
     );
     expect(tester.takeException(), isNull);

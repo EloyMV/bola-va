@@ -16,7 +16,15 @@ void abrirSeccionPrincipal(BuildContext context, SeccionPrincipal seccion) {
     SeccionPrincipal.perfil => const PerfilScreen(),
   };
   Navigator.of(context).pushAndRemoveUntil<void>(
-    MaterialPageRoute<void>(builder: (context) => destino),
+    PageRouteBuilder<void>(
+      pageBuilder: (context, animation, secondaryAnimation) => destino,
+      transitionDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 160),
+      reverseTransitionDuration: Duration.zero,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          FadeTransition(opacity: animation, child: child),
+    ),
     (route) => false,
   );
 }

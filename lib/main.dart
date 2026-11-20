@@ -4,13 +4,23 @@ import 'ui/core/theme/app_tema.dart';
 import 'ui/core/theme/app_preferencias.dart';
 import 'ui/acceso/ui/login_screen.dart';
 import 'ui/core/ui/configuracion_accesible.dart';
+import 'ui/core/aplicacion_scope.dart';
+import 'ui/core/app_dependencias.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.dependencias});
+  final AppDependencias? dependencias;
+  @override
+  Widget build(BuildContext context) =>
+      AplicacionScope(dependencias: dependencias, child: const _Aplicacion());
+}
+
+class _Aplicacion extends StatelessWidget {
+  const _Aplicacion();
 
   @override
   Widget build(BuildContext context) {

@@ -1,6 +1,7 @@
+import '../../../soporte/aplicacion_prueba.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:proyecto/data/repositories/reservas_repository.dart';
 import 'package:proyecto/main.dart';
 import 'package:proyecto/ui/acceso/ui/login_screen.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
@@ -19,15 +20,15 @@ void vistaMovil(WidgetTester tester) {
 }
 
 void main() {
-  setUp(ReservasRepository.restablecer);
-  tearDown(ReservasRepository.restablecer);
+  setUp(prepararDatos);
 
   testWidgets('Cabecera y barra inferior permanecen visibles al desplazar', (
     tester,
   ) async {
     vistaMovil(tester);
     const finalContenido = Key('final-contenido');
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       MaterialApp(
         theme: AppTema.claro,
         home: EspaciosScreen(
@@ -66,13 +67,21 @@ void main() {
     'La barra permite salir de un formulario sin conservar sus rutas',
     (tester) async {
       vistaMovil(tester);
-      await tester.pumpWidget(const MyApp());
+      await pumpApp(tester, const MyApp());
       expect(find.byType(NavegacionPrincipal), findsNothing);
       expect(find.byType(AccesoPerfil), findsNothing);
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
+      datosPrueba.espacios.seleccionarTurno(
+        datosPrueba.espacios.turnos.indexWhere((f) => f.libre),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('espacio-card-central')),
+      );
       await tester.tap(find.byKey(const ValueKey('espacio-card-central')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Reservar').first);
       await tester.tap(find.text('Reservar').first);
       await tester.pumpAndSettle();
       expect(find.byType(NuevaReservaScreen), findsOneWidget);
@@ -120,7 +129,8 @@ void main() {
     vistaMovil(tester);
     tester.view.physicalSize = const Size(320, 568);
     for (final oscuro in [false, true]) {
-      await tester.pumpWidget(
+      await pumpApp(
+        tester,
         MaterialApp(
           key: ValueKey(oscuro),
           theme: oscuro ? AppTema.oscuro : AppTema.claro,

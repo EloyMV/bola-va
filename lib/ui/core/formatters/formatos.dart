@@ -1,6 +1,14 @@
 /// Formatos compartidos por las pantallas; no necesitan paquetes adicionales.
-String formatearPrecio(double importe) =>
-    importe.toStringAsFixed(2).replaceAll('.', ',');
+String formatearPrecio(int centimos) =>
+    '${centimos < 0 ? '-' : ''}${centimos.abs() ~/ 100},${(centimos.abs() % 100).toString().padLeft(2, '0')}';
+
+String formatearDuracion(Duration duracion) {
+  final horas = duracion.inMinutes ~/ 60;
+  final minutos = duracion.inMinutes % 60;
+  if (minutos == 0) return '$horas ${horas == 1 ? 'hora' : 'horas'}';
+  if (horas == 0) return '$minutos min';
+  return '$horas h $minutos min';
+}
 
 String formatearFecha(DateTime fecha) {
   const dias = [

@@ -7,9 +7,10 @@ import '../../core/ui/espacio_imagen.dart';
 
 /// Galería con estado propio: cambiar de foto no reconstruye las demás secciones.
 class GaleriaEspacio extends StatefulWidget {
-  const GaleriaEspacio({super.key, required this.espacio});
+  const GaleriaEspacio({super.key, required this.espacio, this.altura = 240});
 
   final Espacio espacio;
+  final double altura;
 
   @override
   State<GaleriaEspacio> createState() => _GaleriaEspacioState();
@@ -34,7 +35,7 @@ class _GaleriaEspacioState extends State<GaleriaEspacio> {
         ClipRRect(
           borderRadius: BorderRadius.circular(AppBordes.grande),
           child: SizedBox(
-            height: 240,
+            height: widget.altura,
             child: PageView.builder(
               key: ValueKey<String>('galeria-${espacio.id}'),
               itemCount: imagenes.length,
@@ -44,7 +45,7 @@ class _GaleriaEspacioState extends State<GaleriaEspacio> {
               itemBuilder: (context, indice) => EspacioImagen(
                 imagenUrl: imagenes[indice],
                 etiqueta: '${espacio.nombre}, imagen ${indice + 1}',
-                altura: 240,
+                altura: widget.altura,
               ),
             ),
           ),

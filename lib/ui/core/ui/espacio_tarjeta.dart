@@ -19,7 +19,7 @@ class EspacioTarjeta extends StatelessWidget {
     this.actividades = const [],
     this.imagenUrl,
     this.detalle,
-    this.disponible = true,
+    this.disponible,
     this.onTap,
   }) : assert(espacio != null || nombre != null),
        assert(espacio != null || ubicacion != null);
@@ -32,7 +32,7 @@ class EspacioTarjeta extends StatelessWidget {
   final List<String> actividades;
   final String? imagenUrl;
   final String? detalle;
-  final bool disponible;
+  final bool? disponible;
   final VoidCallback? onTap;
 
   @override
@@ -45,7 +45,7 @@ class EspacioTarjeta extends StatelessWidget {
     final actividadesVisibles = espacio?.actividades ?? actividades;
     final imagenVisible = espacio?.imagenUrl ?? imagenUrl;
     final detalleVisible = detalle ?? espacio?.descripcion;
-    final disponibleVisible = espacio?.disponible ?? disponible;
+    final disponibleVisible = disponible ?? espacio?.disponible ?? true;
     final colorEstado = disponibleVisible
         ? ColoresEstado.disponible(context)
         : ColoresEstado.ocupado(context);

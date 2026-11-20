@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/services/datos_demo.dart';
+import '../../core/aplicacion_scope.dart';
 import '../../core/theme/app_espaciado.dart';
 import 'campo_acceso.dart';
 import 'pagina_acceso.dart';
@@ -54,14 +54,20 @@ class RegistroScreen extends StatelessWidget {
                     CampoAcceso(
                       etiqueta: 'Nombre y apellidos',
                       icono: Icons.person_outline,
-                      valorInicial: DatosDemo.usuario.nombre,
+                      valorInicial: AplicacionScope.of(context)
+                          .perfil
+                          .usuario
+                          .nombre,
                       tipoTeclado: TextInputType.name,
                     ),
                     const SizedBox(height: AppEspaciado.md),
                     CampoAcceso(
                       etiqueta: 'Correo electrónico',
                       icono: Icons.mail_outline,
-                      valorInicial: DatosDemo.usuario.correo,
+                      valorInicial: AplicacionScope.of(context)
+                          .perfil
+                          .usuario
+                          .correo,
                       tipoTeclado: TextInputType.emailAddress,
                     ),
                     const SizedBox(height: AppEspaciado.md),

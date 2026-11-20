@@ -59,6 +59,7 @@ flutter:
 
   assets:
     - assets/images/bola_va_icono.png
+    - assets/images/pistas/
     - assets/fonts/Roboto-LICENSE.txt
 
   fonts:

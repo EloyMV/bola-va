@@ -1,5 +1,9 @@
 class ServicioExtra {
-  const ServicioExtra({required this.nombre, required this.icono, this.precio});
+  const ServicioExtra({
+    required this.nombre,
+    required this.icono,
+    this.precioCentimos,
+  });
 
   final String nombre;
 
@@ -7,5 +11,5 @@ class ServicioExtra {
   final String icono;
 
   /// Nulo si forma parte del espacio; si tiene precio, se cobra por reserva.
-  final double? precio;
+  final int? precioCentimos;
 }

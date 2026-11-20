@@ -5,6 +5,7 @@ import '../../domain/models/espacio.dart';
 import '../../domain/models/franja_disponibilidad.dart';
 import '../../domain/models/reserva.dart';
 import '../../domain/models/servicio_extra.dart';
+import '../../domain/models/servicio_contratado.dart';
 import '../../domain/models/usuario.dart';
 
 abstract final class DatosDemo {
@@ -15,33 +16,33 @@ abstract final class DatosDemo {
     iniciales: 'AG',
   );
 
-  static const List<Comentario> _opinionesDemo = [
+  static final List<Comentario> _opinionesDemo = [
     Comentario(
       autor: 'Lucía M.',
-      fecha: '24 oct 2026',
+      fecha: DateTime(2026, 10, 24),
       texto: 'La pista estaba muy cuidada y la iluminación fue perfecta.',
       puntuacion: 5,
     ),
     Comentario(
       autor: 'David R.',
-      fecha: '18 oct 2026',
+      fecha: DateTime(2026, 10, 18),
       texto: 'Buena atención y un horario cómodo para jugar.',
       puntuacion: 4,
     ),
   ];
 
-  static const List<Espacio> espacios = [
+  static final List<Espacio> espacios = [
     Espacio(
       id: 'central',
       nombre: 'Pista Central',
       ubicacion: 'Club Bola Va · Zona centro',
       capacidad: 4,
       actividades: ['Pádel', 'Clases'],
-      imagenUrl: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
+      imagenUrl: 'assets/images/pistas/pista_1.jpg',
       imagenesUrl: [
-        'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1200&q=80',
+        'assets/images/pistas/pista_1.jpg',
+        'assets/images/pistas/pista_2.jpg',
+        'assets/images/pistas/pista_3.jpg',
       ],
       descripcion:
           'Una pista panorámica con iluminación LED y espacio para disfrutar '
@@ -53,11 +54,15 @@ abstract final class DatosDemo {
         ServicioExtra(
           nombre: 'Alquiler de raquetas',
           icono: 'raqueta',
-          precio: 4,
+          precioCentimos: 400,
         ),
-        ServicioExtra(nombre: 'Cesta de bolas', icono: 'pelotas', precio: 3),
+        ServicioExtra(
+          nombre: 'Cesta de bolas',
+          icono: 'pelotas',
+          precioCentimos: 300,
+        ),
       ],
-      tarifaHora: 24,
+      tarifaHoraCentimos: 2400,
       contacto: ContactoLocal(
         nombre: 'Marta Soler',
         telefono: '600 111 222',
@@ -76,11 +81,11 @@ abstract final class DatosDemo {
       ubicacion: 'Club Bola Va · Terraza norte',
       capacidad: 4,
       actividades: ['Pádel', 'Torneos'],
-      imagenUrl: 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80',
+      imagenUrl: 'assets/images/pistas/pista_2.jpg',
       imagenesUrl: [
-        'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1599586120429-48281b6f0b5b?auto=format&fit=crop&w=1200&q=80',
+        'assets/images/pistas/pista_2.jpg',
+        'assets/images/pistas/pista_4.jpg',
+        'assets/images/pistas/pista_5.jpg',
       ],
       descripcion:
           'Juega con vistas despejadas en esta pista de cristal preparada '
@@ -90,12 +95,16 @@ abstract final class DatosDemo {
         ServicioExtra(
           nombre: 'Alquiler de raquetas',
           icono: 'raqueta',
-          precio: 5,
+          precioCentimos: 500,
         ),
-        ServicioExtra(nombre: 'Cesta de bolas', icono: 'pelotas', precio: 3),
+        ServicioExtra(
+          nombre: 'Cesta de bolas',
+          icono: 'pelotas',
+          precioCentimos: 300,
+        ),
         ServicioExtra(nombre: 'Vestuarios', icono: 'vestuario'),
       ],
-      tarifaHora: 28,
+      tarifaHoraCentimos: 2800,
       contacto: ContactoLocal(
         nombre: 'Pau Ferrer',
         telefono: '600 222 333',
@@ -115,11 +124,11 @@ abstract final class DatosDemo {
       ubicacion: 'Club Bola Va · Pabellón cubierto',
       capacidad: 4,
       actividades: ['Pádel', 'Clases'],
-      imagenUrl: 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1200&q=80',
+      imagenUrl: 'assets/images/pistas/pista_3.jpg',
       imagenesUrl: [
-        'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1200&q=80',
+        'assets/images/pistas/pista_3.jpg',
+        'assets/images/pistas/pista_1.jpg',
+        'assets/images/pistas/pista_4.jpg',
       ],
       descripcion: 'Un espacio cubierto para jugar con comodidad haga el tiempo que haga.',
       servicios: [
@@ -128,11 +137,15 @@ abstract final class DatosDemo {
         ServicioExtra(
           nombre: 'Alquiler de raquetas',
           icono: 'raqueta',
-          precio: 4,
+          precioCentimos: 400,
         ),
-        ServicioExtra(nombre: 'Cesta de bolas', icono: 'pelotas', precio: 3),
+        ServicioExtra(
+          nombre: 'Cesta de bolas',
+          icono: 'pelotas',
+          precioCentimos: 300,
+        ),
       ],
-      tarifaHora: 26,
+      tarifaHoraCentimos: 2600,
       contacto: ContactoLocal(
         nombre: 'Núria Vidal',
         telefono: '600 333 444',
@@ -151,11 +164,11 @@ abstract final class DatosDemo {
       ubicacion: 'Club Bola Va · Zona de iniciación',
       capacidad: 4,
       actividades: ['Pádel', 'Formación'],
-      imagenUrl: 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1200&q=80',
+      imagenUrl: 'assets/images/pistas/pista_4.jpg',
       imagenesUrl: [
-        'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1599586120429-48281b6f0b5b?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
+        'assets/images/pistas/pista_4.jpg',
+        'assets/images/pistas/pista_5.jpg',
+        'assets/images/pistas/pista_1.jpg',
       ],
       descripcion:
           'Ideal para aprender y perfeccionar tu técnica con sesiones guiadas.',
@@ -163,16 +176,16 @@ abstract final class DatosDemo {
         ServicioExtra(
           nombre: 'Clases con monitor',
           icono: 'monitor',
-          precio: 18,
+          precioCentimos: 1800,
         ),
         ServicioExtra(
           nombre: 'Material de iniciación',
           icono: 'raqueta',
-          precio: 3,
+          precioCentimos: 300,
         ),
         ServicioExtra(nombre: 'Taquillas', icono: 'taquilla'),
       ],
-      tarifaHora: 22,
+      tarifaHoraCentimos: 2200,
       contacto: ContactoLocal(
         nombre: 'Joan Martí',
         telefono: '600 444 555',
@@ -191,11 +204,11 @@ abstract final class DatosDemo {
       ubicacion: 'Club Bola Va · Patio este',
       capacidad: 4,
       actividades: ['Pádel', 'Partidos'],
-      imagenUrl: 'https://images.unsplash.com/photo-1599586120429-48281b6f0b5b?auto=format&fit=crop&w=1200&q=80',
+      imagenUrl: 'assets/images/pistas/pista_5.jpg',
       imagenesUrl: [
-        'https://images.unsplash.com/photo-1599586120429-48281b6f0b5b?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1200&q=80',
+        'assets/images/pistas/pista_5.jpg',
+        'assets/images/pistas/pista_2.jpg',
+        'assets/images/pistas/pista_3.jpg',
       ],
       descripcion:
           'Una pista versátil para organizar partidas amistosas y encuentros '
@@ -207,11 +220,15 @@ abstract final class DatosDemo {
         ServicioExtra(
           nombre: 'Alquiler de raquetas',
           icono: 'raqueta',
-          precio: 4,
+          precioCentimos: 400,
         ),
-        ServicioExtra(nombre: 'Cesta de bolas', icono: 'pelotas', precio: 3),
+        ServicioExtra(
+          nombre: 'Cesta de bolas',
+          icono: 'pelotas',
+          precioCentimos: 300,
+        ),
       ],
-      tarifaHora: 20,
+      tarifaHoraCentimos: 2000,
       contacto: ContactoLocal(
         nombre: 'Aina Costa',
         telefono: '600 555 666',
@@ -230,11 +247,11 @@ abstract final class DatosDemo {
       ubicacion: 'Club Bola Va · Zona competición',
       capacidad: 4,
       actividades: ['Pádel', 'Competición'],
-      imagenUrl: 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80',
+      imagenUrl: 'assets/images/pistas/pista_2.jpg',
       imagenesUrl: [
-        'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1599586120429-48281b6f0b5b?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
+        'assets/images/pistas/pista_2.jpg',
+        'assets/images/pistas/pista_5.jpg',
+        'assets/images/pistas/pista_1.jpg',
       ],
       descripcion:
           'Un espacio amplio para entrenamientos intensivos y partidos '
@@ -246,15 +263,15 @@ abstract final class DatosDemo {
         ServicioExtra(
           nombre: 'Entrenamiento con monitor',
           icono: 'monitor',
-          precio: 20,
+          precioCentimos: 2000,
         ),
         ServicioExtra(
           nombre: 'Alquiler de raquetas',
           icono: 'raqueta',
-          precio: 5,
+          precioCentimos: 500,
         ),
       ],
-      tarifaHora: 32,
+      tarifaHoraCentimos: 3200,
       contacto: ContactoLocal(
         nombre: 'Marc Soler',
         telefono: '600 666 777',
@@ -269,38 +286,39 @@ abstract final class DatosDemo {
     ),
   ];
 
-  static final List<Reserva> reservas = [
-    Reserva(
-      id: 'panoramica',
-      espacio: espacios[1],
-      inicio: DateTime(2026, 11, 14, 10),
-      fin: DateTime(2026, 11, 14, 11, 30),
-      asistentes: [
-        usuario.nombre,
-        'Lucía Martínez',
-        'David Ruiz',
-        'Sara López',
-      ],
-      extras: espacios[1].servicios
-          .where((servicio) => servicio.precio != null)
-          .toList(),
-    ),
-    Reserva(
-      id: 'indoor',
-      espacio: espacios[2],
-      inicio: DateTime(2026, 11, 15, 16),
-      fin: DateTime(2026, 11, 15, 17),
-      asistentes: [usuario.nombre, 'Lucía Martínez'],
-      estado: EstadoReserva.pendiente,
-    ),
-  ];
-
-  static const List<List<bool>> _patronesDisponibilidad = [
-    [true, false, true, true, true],
-    [true, true, false, true, true],
-    [false, true, true, true, true],
-    [true, true, true, false, true],
-  ];
+  static List<Reserva> reservasIniciales(DateTime ahora) {
+    final dia = DateTime(ahora.year, ahora.month, ahora.day + 1);
+    return [
+      Reserva(
+        id: 'panoramica',
+        espacio: espacios[1],
+        usuario: usuario,
+        actividad: 'Pádel',
+        inicio: dia.add(const Duration(hours: 12)),
+        fin: dia.add(const Duration(hours: 13, minutes: 30)),
+        asistentes: [
+          usuario.nombre,
+          'Lucía Martínez',
+          'David Ruiz',
+          'Sara López',
+        ],
+        extras: espacios[1].servicios
+            .where((s) => s.precioCentimos != null)
+            .map(ServicioContratado.desdeExtra)
+            .toList(),
+      ),
+      Reserva(
+        id: 'indoor',
+        espacio: espacios[2],
+        usuario: usuario,
+        actividad: 'Pádel',
+        inicio: dia.add(const Duration(days: 1, hours: 16)),
+        fin: dia.add(const Duration(days: 1, hours: 17)),
+        asistentes: [usuario.nombre, 'Lucía Martínez'],
+        estado: EstadoReserva.pendiente,
+      ),
+    ];
+  }
 
   static List<DisponibilidadDia> disponibilidadSemana(
     String espacioId, {
@@ -308,24 +326,36 @@ abstract final class DatosDemo {
   }) {
     final fecha = referencia ?? DateTime.now();
     final hoy = DateTime(fecha.year, fecha.month, fecha.day);
-    final indiceEncontrado = espacios.indexWhere(
-      (espacio) => espacio.id == espacioId,
-    );
-    final indiceEspacio = indiceEncontrado < 0 ? 0 : indiceEncontrado;
-
-    return List.generate(7, (indiceDia) {
-      final fechaDia = DateTime(hoy.year, hoy.month, hoy.day + indiceDia);
-      final estados =
-          _patronesDisponibilidad[(fechaDia.weekday + indiceEspacio) %
-              _patronesDisponibilidad.length];
+    final pista = espacios.indexWhere((e) => e.id == espacioId);
+    const horas = [
+      (10, 0, 11, 0),
+      (12, 0, 13, 30),
+      (14, 0, 16, 0),
+      (16, 0, 17, 0),
+      (18, 0, 20, 0),
+    ];
+    return List.generate(7, (indice) {
+      final dia = DateTime(hoy.year, hoy.month, hoy.day + indice);
       return DisponibilidadDia(
-        fecha: fechaDia,
+        fecha: dia,
         franjas: [
-          for (var indice = 0; indice < 5; indice++)
+          for (var turno = 0; turno < horas.length; turno++)
             FranjaDisponibilidad(
-              horaInicio: '${10 + indice * 2}:00',
-              horaFin: '${12 + indice * 2}:00',
-              libre: estados[indice],
+              inicio: DateTime(
+                dia.year,
+                dia.month,
+                dia.day,
+                horas[turno].$1,
+                horas[turno].$2,
+              ),
+              fin: DateTime(
+                dia.year,
+                dia.month,
+                dia.day,
+                horas[turno].$3,
+                horas[turno].$4,
+              ),
+              libre: (dia.weekday + pista + turno) % 4 != 1,
             ),
         ],
       );

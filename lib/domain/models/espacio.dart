@@ -14,7 +14,7 @@ class Espacio {
     this.disponible = true,
     this.imagenesUrl = const [],
     this.servicios = const [],
-    this.tarifaHora = 0,
+    this.tarifaHoraCentimos = 0,
     this.contacto,
     this.condicionesUso = '',
     this.horarioUso = '',
@@ -32,7 +32,7 @@ class Espacio {
   final bool disponible;
   final List<String> imagenesUrl;
   final List<ServicioExtra> servicios;
-  final double tarifaHora;
+  final int tarifaHoraCentimos;
   final ContactoLocal? contacto;
   final String condicionesUso;
   final String horarioUso;

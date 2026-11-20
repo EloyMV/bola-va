@@ -1,3 +1,5 @@
+import '../../../soporte/aplicacion_prueba.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/main.dart';
@@ -12,7 +14,7 @@ Future<void> pulsar(WidgetTester tester, Finder boton) async {
 }
 
 Future<void> abrirPerfil(WidgetTester tester) async {
-  await tester.pumpWidget(const MyApp());
+  await pumpApp(tester, const MyApp());
   await pulsar(tester, find.text('Entrar'));
   await pulsar(tester, find.text('Perfil'));
 }
@@ -25,6 +27,7 @@ void restablecer() {
 }
 
 void main() {
+  setUp(prepararDatos);
   setUp(restablecer);
   tearDown(restablecer);
 

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/services/datos_demo.dart';
-import '../../../data/repositories/reservas_repository.dart';
-import '../../../domain/models/reserva.dart';
+import '../../core/aplicacion_scope.dart';
+import '../../core/app_version.dart';
 import '../../acceso/ui/cerrar_sesion.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/pagina_base.dart';
@@ -33,7 +32,9 @@ class PerfilScreen extends StatelessWidget {
                   final cuenta = Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const TarjetaUsuario(usuario: DatosDemo.usuario),
+                      TarjetaUsuario(
+                        usuario: AplicacionScope.of(context).perfil.usuario,
+                      ),
                       const SizedBox(height: AppEspaciado.lg),
                       _actividad(context),
                     ],
@@ -91,14 +92,16 @@ class PerfilScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${DatosDemo.espacios.length} pistas para descubrir',
+            '${AplicacionScope.of(context).perfil.cantidadPistas} pistas para descubrir',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: AppEspaciado.xs),
-          ValueListenableBuilder<List<Reserva>>(
-            valueListenable: ReservasRepository.reservas,
-            builder: (context, reservas, child) {
-              final cantidad = ReservasRepository.proximas().length;
+          ListenableBuilder(
+            listenable: AplicacionScope.of(context).perfil,
+            builder: (context, child) {
+              final cantidad = AplicacionScope.of(context)
+                  .perfil
+                  .cantidadReservas;
               return Text(
                 cantidad == 0
                     ? 'Todavía no tienes reservas.'
@@ -140,7 +143,9 @@ class PerfilScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppEspaciado.xxs),
                     // Igual que version en pubspec.yaml.
-                    const Text('Versión 1.0.0 · Compilación 1'),
+                    const Text(
+                      'Versión ${AppVersion.nombre} · Compilación ${AppVersion.compilacion}',
+                    ),
                   ],
                 ),
               ),

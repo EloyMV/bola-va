@@ -1,3 +1,5 @@
+import 'soporte/aplicacion_prueba.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/main.dart';
@@ -35,10 +37,11 @@ void usarMovilPequeno(WidgetTester tester) {
 }
 
 void main() {
+  setUp(prepararDatos);
   testWidgets('La aplicación abre el login con la contraseña oculta', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester, const MyApp());
     expect(find.text('Bola Va'), findsOneWidget);
     expect(find.text('Iniciar sesión'), findsOneWidget);
     expect(find.text('Correo electrónico'), findsOneWidget);
@@ -52,7 +55,7 @@ void main() {
     tester,
   ) async {
     usarMovilPequeno(tester);
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester, const MyApp());
     await tester.ensureVisible(find.text('Entrar'));
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
@@ -74,6 +77,8 @@ void main() {
     await tester.tap(find.byKey(tarjetaFinal));
     await tester.pumpAndSettle();
     expect(find.text('Pista Pro'), findsOneWidget);
+    await tester.tap(find.text('Información'));
+    await tester.pumpAndSettle();
     expect(find.text('Aforo'), findsOneWidget);
     expect(find.text('4 jugadores'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -92,7 +97,7 @@ void main() {
       MisReservasScreen(),
       PerfilScreen(),
     ]) {
-      await tester.pumpWidget(appDePrueba(pantalla));
+      await pumpApp(tester, appDePrueba(pantalla));
       expect(tester.takeException(), isNull, reason: '$pantalla');
     }
   });
@@ -103,7 +108,8 @@ void main() {
     usarMovilPequeno(tester);
     var pulsado = false;
     const boton = Key('continuar');
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       appDePrueba(
         LoginScreen(
           contenido: Column(
@@ -133,7 +139,8 @@ void main() {
     tester,
   ) async {
     usarMovilPequeno(tester);
-    await tester.pumpWidget(
+    await pumpApp(
+      tester,
       appDePrueba(
         const PaginaBase(
           titulo: 'Reservas',

@@ -7,7 +7,7 @@ class Comentario {
   }) : assert(puntuacion >= 1 && puntuacion <= 5);
 
   final String autor;
-  final String fecha;
+  final DateTime fecha;
   final String texto;
   final int puntuacion;
 }

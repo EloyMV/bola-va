@@ -3,131 +3,112 @@ import 'package:flutter/foundation.dart';
 import '../../domain/models/espacio.dart';
 import '../../domain/models/reserva.dart';
 import '../../domain/models/servicio_extra.dart';
-import '../services/datos_demo.dart';
+import '../../domain/models/servicio_contratado.dart';
+import '../../domain/models/usuario.dart';
+import '../models/reserva_dto.dart';
+import '../services/datos_simulados_service.dart';
+import 'espacios_repository.dart';
+import 'usuarios_repository.dart';
 
-/// Estado compartido durante la ejecución; se reinicia al cerrar la app.
-abstract final class ReservasRepository {
-  static final reservas = ValueNotifier<List<Reserva>>(
-    List.unmodifiable(DatosDemo.reservas),
+class ReservasRepository extends ChangeNotifier {
+  ReservasRepository(this.servicio, this.espacios, this.usuarios) {
+    servicio.addListener(notifyListeners);
+  }
+  final DatosSimuladosService servicio;
+  final EspaciosRepository espacios;
+  final UsuariosRepository usuarios;
+  DateTime ahora() => servicio.reloj();
+  List<Reserva> get todas => List.unmodifiable(
+    servicio.obtenerReservas().map(
+      (dto) => dto.toDomain(
+        espacio: espacios.buscar(dto.espacioId)!,
+        usuario: usuarios.actual,
+      ),
+    ),
   );
-  static int _siguienteId = 1;
-
-  static List<Reserva> proximas({DateTime? fechaActual}) {
-    final referencia = fechaActual ?? DateTime.now();
-    final hoy = DateTime(referencia.year, referencia.month, referencia.day);
-    return reservas.value
+  List<Reserva> proximas({DateTime? fechaActual}) {
+    final ahora = fechaActual ?? this.ahora();
+    return todas
         .where(
-          (reserva) =>
-              reserva.estado != EstadoReserva.cancelada &&
-              !reserva.inicio.isBefore(hoy),
+          (r) =>
+              r.estado != EstadoReserva.cancelada &&
+              !r.inicio.isBefore(DateTime(ahora.year, ahora.month, ahora.day)),
         )
         .toList()
-      ..sort((primera, segunda) => primera.inicio.compareTo(segunda.inicio));
+      ..sort((a, b) => a.inicio.compareTo(b.inicio));
   }
 
-  static bool estaLibre(String espacioId, DateTime inicio, DateTime fin) {
-    if (!fin.isAfter(inicio)) {
-      return false;
-    }
-    final dia = DatosDemo.disponibilidadSemana(
-      espacioId,
-      referencia: inicio,
-    ).first;
-    final turnoPermitido = dia.franjas.any((franja) {
-      final partesInicio = franja.horaInicio.split(':');
-      final partesFin = franja.horaFin.split(':');
-      final inicioTurno = DateTime(
-        inicio.year,
-        inicio.month,
-        inicio.day,
-        int.parse(partesInicio[0]),
-        int.parse(partesInicio[1]),
-      );
-      final finTurno = DateTime(
-        inicio.year,
-        inicio.month,
-        inicio.day,
-        int.parse(partesFin[0]),
-        int.parse(partesFin[1]),
-      );
-      return franja.libre &&
-          !inicio.isBefore(inicioTurno) &&
-          !fin.isAfter(finTurno);
-    });
-    if (!turnoPermitido) {
-      return false;
-    }
-    return !haySolapamiento(espacioId, inicio, fin);
-  }
-
-  static bool haySolapamiento(
-    String espacioId,
-    DateTime inicio,
-    DateTime fin,
-  ) => reservas.value.any(
-    (reserva) =>
-        reserva.espacio.id == espacioId &&
-        reserva.estado != EstadoReserva.cancelada &&
-        inicio.isBefore(reserva.fin) &&
-        fin.isAfter(reserva.inicio),
+  bool haySolapamiento(String id, DateTime inicio, DateTime fin) => todas.any(
+    (r) =>
+        r.espacio.id == id &&
+        r.estado != EstadoReserva.cancelada &&
+        inicio.isBefore(r.fin) &&
+        fin.isAfter(r.inicio),
   );
+  bool estaLibre(String id, DateTime inicio, DateTime fin) {
+    if (!fin.isAfter(inicio) || espacios.buscar(id) == null) return false;
+    final dia = servicio.disponibilidad(id, inicio).first.toDomain();
+    return dia.franjas.any(
+          (f) => f.libre && !inicio.isBefore(f.inicio) && !fin.isAfter(f.fin),
+        ) &&
+        !haySolapamiento(id, inicio, fin);
+  }
 
-  static Reserva? crear({
+  Reserva? crear({
     required Espacio espacio,
+    required Usuario usuario,
+    required String actividad,
     required DateTime inicio,
     required DateTime fin,
     required List<String> asistentes,
     List<ServicioExtra> extras = const [],
     DateTime? fechaActual,
   }) {
-    final espacios = DatosDemo.espacios.where((dato) => dato.id == espacio.id);
-    if (espacios.isEmpty) {
+    final pista = espacios.buscar(espacio.id);
+    if (pista == null ||
+        usuario.id != usuarios.actual.id ||
+        !pista.actividades.contains(actividad) ||
+        asistentes.isEmpty ||
+        asistentes.length > pista.capacidad ||
+        asistentes.any((a) => a.trim().isEmpty) ||
+        inicio.isBefore(fechaActual ?? ahora()) ||
+        !estaLibre(pista.id, inicio, fin)) {
       return null;
     }
-    final espacioCatalogo = espacios.first;
-    if (asistentes.isEmpty ||
-        asistentes.length > espacioCatalogo.capacidad ||
-        inicio.isBefore(fechaActual ?? DateTime.now()) ||
-        !estaLibre(espacio.id, inicio, fin)) {
-      return null;
-    }
-    final nombresExtras = extras.map((extra) => extra.nombre).toSet();
-    final extrasCatalogo = espacioCatalogo.servicios
-        .where(
-          (extra) =>
-              extra.precio != null && nombresExtras.contains(extra.nombre),
-        )
+    final nombres = extras.map((e) => e.nombre).toSet();
+    final elegidos = pista.servicios
+        .where((e) => e.precioCentimos != null && nombres.contains(e.nombre))
         .toList();
-    if (extrasCatalogo.length != nombresExtras.length) {
-      return null;
-    }
+    if (elegidos.length != nombres.length) return null;
     final reserva = Reserva(
-      id: 'reserva-${_siguienteId++}',
-      espacio: espacioCatalogo,
+      id: servicio.siguienteId(),
+      espacio: pista,
+      usuario: usuarios.actual,
+      actividad: actividad,
       inicio: inicio,
       fin: fin,
       asistentes: asistentes,
-      extras: extrasCatalogo,
+      extras: elegidos.map(ServicioContratado.desdeExtra).toList(),
     );
-    reservas.value = List.unmodifiable([...reservas.value, reserva]);
+    servicio.guardarReserva(ReservaDto.fromDomain(reserva));
     return reserva;
   }
 
-  static void cancelar(String id) {
-    if (!reservas.value.any(
-      (reserva) =>
-          reserva.id == id && reserva.estado != EstadoReserva.cancelada,
-    )) {
-      return;
+  void cancelar(String id) {
+    for (final reserva in todas) {
+      if (reserva.id == id && reserva.estado != EstadoReserva.cancelada) {
+        servicio.guardarReserva(
+          ReservaDto.fromDomain(reserva.conEstado(EstadoReserva.cancelada)),
+        );
+        return;
+      }
     }
-    reservas.value = List.unmodifiable([
-      for (final reserva in reservas.value)
-        reserva.id == id ? reserva.conEstado(EstadoReserva.cancelada) : reserva,
-    ]);
   }
 
-  static void restablecer() {
-    _siguienteId = 1;
-    reservas.value = List.unmodifiable(DatosDemo.reservas);
+  void restablecer() => servicio.restablecer();
+  @override
+  void dispose() {
+    servicio.removeListener(notifyListeners);
+    super.dispose();
   }
 }

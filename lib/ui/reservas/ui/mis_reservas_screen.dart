@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/repositories/reservas_repository.dart';
+import '../../core/aplicacion_scope.dart';
+import '../view_models/mis_reservas_view_model.dart';
 import '../../../domain/models/reserva.dart';
 import '../../core/formatters/formatos.dart';
 import '../../core/theme/app_espaciado.dart';
@@ -10,11 +11,34 @@ import '../../core/ui/navegacion_principal.dart';
 import '../../core/ui/pagina_base.dart';
 import '../../core/ui/reserva_tarjeta.dart';
 
-class MisReservasScreen extends StatelessWidget {
+class MisReservasScreen extends StatefulWidget {
   const MisReservasScreen({super.key, this.contenido, this.fechaActual});
 
   final Widget? contenido;
   final DateTime? fechaActual;
+
+  @override
+  State<MisReservasScreen> createState() => _MisReservasState();
+}
+
+class _MisReservasState extends State<MisReservasScreen> {
+  late MisReservasViewModel viewModel;
+  bool _creado = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_creado) {
+      viewModel = AplicacionScope.of(context)
+          .crearMisReservas(fechaActual: widget.fechaActual);
+      _creado = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    viewModel.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => PaginaBase(
@@ -22,16 +46,14 @@ class MisReservasScreen extends StatelessWidget {
     subtitulo: 'Tu próxima partida, con todos los detalles a mano.',
     seccionActual: SeccionPrincipal.reservas,
     child:
-        contenido ??
+        widget.contenido ??
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ValueListenableBuilder<List<Reserva>>(
-              valueListenable: ReservasRepository.reservas,
-              builder: (context, reservas, child) {
-                final proximas = ReservasRepository.proximas(
-                  fechaActual: fechaActual,
-                );
+            ListenableBuilder(
+              listenable: viewModel,
+              builder: (context, child) {
+                final proximas = viewModel.reservas;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -64,7 +86,7 @@ class MisReservasScreen extends StatelessWidget {
     fecha: formatearFecha(reserva.inicio),
     hora: 'De ${formatearHora(reserva.inicio)} a ${formatearHora(reserva.fin)}',
     estado: reserva.estado,
-    precioTotal: '${formatearPrecio(reserva.total)} €',
+    precioTotal: '${formatearPrecio(reserva.totalCentimos)} €',
     onDetails: () => _mostrarDetalles(context, reserva),
     onCancel: () => _confirmarCancelacion(context, reserva),
   );
@@ -92,7 +114,7 @@ class MisReservasScreen extends StatelessWidget {
         ],
       ),
     );
-    if (confirmar == true) ReservasRepository.cancelar(reserva.id);
+    if (confirmar == true) viewModel.cancelar(reserva.id);
   }
 
   void _mostrarDetalles(BuildContext context, Reserva reserva) {
@@ -106,8 +128,9 @@ class MisReservasScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Actividad: ${reserva.espacio.actividades.first}'),
+              Text('Actividad: ${reserva.actividad}'),
               const SizedBox(height: AppEspaciado.xs),
+              Text('Usuario: ${reserva.usuario.nombre}'),
               Text('Asistentes: ${reserva.asistentes.length}'),
               Text(reserva.asistentes.join(', ')),
               const SizedBox(height: AppEspaciado.xs),
@@ -115,10 +138,10 @@ class MisReservasScreen extends StatelessWidget {
               if (reserva.extras.isEmpty) const Text('Sin extras'),
               for (final extra in reserva.extras)
                 Text(
-                  '${extra.nombre} · ${formatearPrecio(extra.precio ?? 0)} €',
+                  '${extra.nombre} · ${formatearPrecio(extra.totalCentimos)} €',
                 ),
               const SizedBox(height: AppEspaciado.xs),
-              Text('Precio total: ${formatearPrecio(reserva.total)} €'),
+              Text('Precio total: ${formatearPrecio(reserva.totalCentimos)} €'),
               if (contacto != null) ...[
                 const SizedBox(height: AppEspaciado.sm),
                 const Text('Contacto del espacio'),

@@ -1,3 +1,5 @@
+import '../../../soporte/aplicacion_prueba.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/data/services/datos_demo.dart';
@@ -17,11 +19,12 @@ Future<void> pulsar(WidgetTester tester, String texto) async {
 }
 
 Future<void> abrirRegistro(WidgetTester tester) async {
-  await tester.pumpWidget(const MyApp());
+  await pumpApp(tester, const MyApp());
   await pulsar(tester, 'Registrarse');
 }
 
 void main() {
+  setUp(prepararDatos);
   testWidgets('Registro muestra etiquetas y oculta ambas contraseñas', (
     tester,
   ) async {
@@ -47,7 +50,7 @@ void main() {
   testWidgets('Confirmar no valida datos y vuelve al login antes de entrar', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await pumpApp(tester, const MyApp());
     await tester.enterText(find.byType(TextFormField).first, 'correo previo');
     await pulsar(tester, 'Registrarse');
     await tester.enterText(find.byType(TextFormField).at(0), '');
@@ -134,7 +137,8 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(
+      await pumpApp(
+        tester,
         MaterialApp(
           theme: AppTema.claro,
           builder: (context, child) => MediaQuery(

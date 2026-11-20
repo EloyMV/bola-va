@@ -1,3 +1,5 @@
+import '../../../soporte/aplicacion_prueba.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/main.dart';
@@ -23,11 +25,12 @@ void configurarVista(WidgetTester tester, Size tamano) {
 }
 
 void main() {
+  setUp(prepararDatos);
   testWidgets(
     'El recorrido de acceso funciona en la composición de escritorio',
     (tester) async {
       configurarVista(tester, const Size(1440, 900));
-      await tester.pumpWidget(const MyApp());
+      await pumpApp(tester, const MyApp());
       await tester.pumpAndSettle();
       expect(find.text('Bola Va'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -52,7 +55,8 @@ void main() {
     'Texto grande y movimiento reducido mantienen el formulario usable',
     (tester) async {
       configurarVista(tester, const Size(1024, 640));
-      await tester.pumpWidget(
+      await pumpApp(
+        tester,
         MaterialApp(
           theme: AppTema.claro,
           builder: (context, child) => MediaQuery(

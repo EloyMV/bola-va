@@ -12,7 +12,7 @@ class LineaPrecio extends StatelessWidget {
   });
 
   final String etiqueta;
-  final double importe;
+  final int importe;
   final bool total;
 
   @override

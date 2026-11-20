@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/repositories/comentarios_repository.dart';
-import '../../../data/services/datos_demo.dart';
+import '../../core/aplicacion_scope.dart';
+import '../view_models/opiniones_view_model.dart';
 import '../../../domain/models/comentario.dart';
 import '../../../domain/models/espacio.dart';
 import '../../core/formatters/formatos.dart';
@@ -18,21 +18,23 @@ class OpinionesEspacio extends StatefulWidget {
 }
 
 class _OpinionesEspacioState extends State<OpinionesEspacio> {
-  late List<Comentario> _opiniones;
+  OpinionesViewModel? viewModel;
+  List<Comentario> get _opiniones => viewModel!.opiniones;
   final TextEditingController _controladorOpinion = TextEditingController();
   int _puntuacionSeleccionada = 5;
 
   @override
-  void initState() {
-    super.initState();
-    _opiniones = ComentariosRepository.obtener(widget.espacio);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    viewModel ??= AplicacionScope.of(context).crearOpiniones(widget.espacio);
   }
 
   @override
   void didUpdateWidget(covariant OpinionesEspacio oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.espacio.id != widget.espacio.id) {
-      _opiniones = ComentariosRepository.obtener(widget.espacio);
+      viewModel?.dispose();
+      viewModel = AplicacionScope.of(context).crearOpiniones(widget.espacio);
       _puntuacionSeleccionada = 5;
       _controladorOpinion.clear();
     }
@@ -40,23 +42,23 @@ class _OpinionesEspacioState extends State<OpinionesEspacio> {
 
   @override
   void dispose() {
+    viewModel?.dispose();
     _controladorOpinion.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: viewModel!,
+    builder: (context, child) => _contenido(context),
+  );
+
+  Widget _contenido(BuildContext context) {
     final tema = Theme.of(context);
     final colorEstrellas = tema.brightness == Brightness.dark
         ? AppColores.avisoOscuro
         : AppColores.aviso;
-    final media = _opiniones.isEmpty
-        ? 0.0
-        : _opiniones.fold<int>(
-                0,
-                (suma, opinion) => suma + opinion.puntuacion,
-              ) /
-              _opiniones.length;
+    final media = viewModel!.media;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,7 +150,10 @@ class _OpinionesEspacioState extends State<OpinionesEspacio> {
             runSpacing: AppEspaciado.xxs,
             children: [
               Text(opinion.autor, style: tema.textTheme.titleMedium),
-              Text(opinion.fecha, style: tema.textTheme.bodySmall),
+              Text(
+                formatearFechaCorta(opinion.fecha),
+                style: tema.textTheme.bodySmall,
+              ),
             ],
           ),
           const SizedBox(height: AppEspaciado.xxs),
@@ -198,16 +203,7 @@ class _OpinionesEspacioState extends State<OpinionesEspacio> {
     }
 
     setState(() {
-      ComentariosRepository.agregar(
-        widget.espacio,
-        Comentario(
-          autor: DatosDemo.usuario.nombre,
-          fecha: formatearFechaCorta(DateTime.now()),
-          texto: texto,
-          puntuacion: _puntuacionSeleccionada,
-        ),
-      );
-      _opiniones = ComentariosRepository.obtener(widget.espacio);
+      viewModel!.agregar(texto, _puntuacionSeleccionada);
       _controladorOpinion.clear();
       _puntuacionSeleccionada = 5;
     });

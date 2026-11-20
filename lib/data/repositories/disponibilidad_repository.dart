@@ -1,48 +1,31 @@
 import '../../domain/models/disponibilidad_dia.dart';
 import '../../domain/models/franja_disponibilidad.dart';
-import '../services/datos_demo.dart';
 import 'reservas_repository.dart';
 
-abstract final class DisponibilidadRepository {
-  static List<DisponibilidadDia> disponibilidadSemana(
-    String espacioId, {
+class DisponibilidadRepository {
+  DisponibilidadRepository(this.reservas);
+  final ReservasRepository reservas;
+  List<DisponibilidadDia> disponibilidadSemana(
+    String id, {
     DateTime? referencia,
   }) {
-    final ahora = referencia ?? DateTime.now();
+    final ahora = referencia ?? reservas.ahora();
     return [
-      for (final dia in DatosDemo.disponibilidadSemana(
-        espacioId,
-        referencia: ahora,
-      ))
+      for (final dto in reservas.servicio.disponibilidad(id, ahora))
         DisponibilidadDia(
-          fecha: dia.fecha,
+          fecha: DateTime.parse(dto.fecha),
           franjas: [
-            for (final franja in dia.franjas)
+            for (final f in dto.toDomain().franjas)
               FranjaDisponibilidad(
-                horaInicio: franja.horaInicio,
-                horaFin: franja.horaFin,
+                inicio: f.inicio,
+                fin: f.fin,
                 libre:
-                    franja.libre &&
-                    !_fechaHora(dia.fecha, franja.horaInicio).isBefore(ahora) &&
-                    !ReservasRepository.haySolapamiento(
-                      espacioId,
-                      _fechaHora(dia.fecha, franja.horaInicio),
-                      _fechaHora(dia.fecha, franja.horaFin),
-                    ),
+                    f.libre &&
+                    !f.inicio.isBefore(ahora) &&
+                    !reservas.haySolapamiento(id, f.inicio, f.fin),
               ),
           ],
         ),
     ];
-  }
-
-  static DateTime _fechaHora(DateTime fecha, String hora) {
-    final partes = hora.split(':');
-    return DateTime(
-      fecha.year,
-      fecha.month,
-      fecha.day,
-      int.parse(partes[0]),
-      int.parse(partes[1]),
-    );
   }
 }
