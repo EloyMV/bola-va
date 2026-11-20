@@ -12,6 +12,7 @@ on:
       - pubspec.yaml
       - pubspec.lock
       - tool/package_pwa.mjs
+      - tool/generar_version.mjs
       - publicacion/public/**
       - publicacion/scripts/build.mjs
       - .github/workflows/deploy-bola-va.yml
@@ -40,6 +41,7 @@ jobs:
         run: |
           flutter config --no-analytics
           flutter pub get
+          node tool/generar_version.mjs
           flutter build web --release --base-href /bola-va/app/ --no-web-resources-cdn --no-wasm-dry-run
       - name: Package installable web app
         env:

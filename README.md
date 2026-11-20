@@ -3,6 +3,8 @@
 App de reservas de pistas de pádel en Flutter, con una base visual compartida para desarrollar entre dos personas.
 En Flutter, los estilos se definen en Dart mediante temas y widgets.
 
+Versión del proyecto: **1.1.0+2**, igual que `pubspec.yaml`.
+
 ## Estilos compartidos
 
 El tema se aplica a toda la aplicación desde `lib/main.dart`. En Perfil se puede
@@ -186,9 +188,8 @@ ese usuario ni crea una cuenta.
 `TarjetaUsuario` muestra la identidad con `CircleAvatar`. `SeccionContenido` agrupa
 las preferencias y la información del proyecto con el tema común. `PreferenciasPerfil`
 permite elegir Claro, Oscuro o Sistema, activar recomendaciones al preparar una
-reserva y seleccionar Mañana, Tarde o Noche como horario favorito. La versión mostrada es `1.0.0`,
-compilación `1`, igual que `pubspec.yaml`; si cambia la versión del proyecto,
-hay que actualizar también ese texto fijo.
+reserva y seleccionar Mañana, Tarde o Noche como horario favorito. La versión se genera desde `pubspec.yaml` con `node tool/generar_version.mjs`
+y la muestra Perfil mediante `AppVersion`. El flujo de publicación ejecuta el generador antes de compilar.
 
 `AppPreferencias` comparte los ajustes con `ValueNotifier`. Al asignar
 un nuevo `.value`, avisa a los `ValueListenableBuilder` que lo están escuchando
@@ -243,59 +244,79 @@ grande, usando `LayoutBuilder` y `MediaQuery`, dentro del desplazamiento de
 [Card, ListTile y CircleAvatar](https://jovisal1.github.io/ApuntesPMDM/widgets/otros/tarjetas-y-elementos-material/)
 y [operaciones de Navigator](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/navegacion/entre-pantallas/).
 
-## Organización y componentes compartidos
+## Organización, datos y ViewModels
+
+La aplicación conserva sus datos en memoria. No hay base de datos, autenticación
+real, persistencia de reservas ni paquetes de gestión de estado externos.
 
 | Carpeta | Responsabilidad |
 | --- | --- |
-| `lib/domain/models/` | Modelos y reglas de datos: pistas, personas, reservas, precios y estados. |
-| `lib/data/services/` | Catálogo y datos iniciales definidos en el código. |
-| `lib/data/repositories/` | Reservas, disponibilidad y opiniones compartidas durante la ejecución. |
-| `lib/ui/core/theme/` | Temas, paleta, colores de estado y ajustes de apariencia. |
-| `lib/ui/core/formatters/` | Formato común de fechas, horas e importes. |
-| `lib/ui/core/ui/` | Navegación, tarjetas, imágenes y filas reutilizables. |
-| `lib/ui/<sección>/ui/` | Pantallas y componentes específicos de cada sección. |
-| `test/ui/<sección>/ui/` | Comprobaciones de los recorridos de cada sección. |
+| `lib/domain/models/` | Entidades tipadas y cálculo único del presupuesto. |
+| `lib/data/models/` | Nueve DTO con conversión de mapas y modelos, incluidas fechas ISO. |
+| `lib/data/services/` | Fuente simulada de DTO, catálogo y datos iniciales. |
+| `lib/data/repositories/` | Instancias que transforman los DTO y gestionan consultas y acciones. |
+| `lib/ui/<sección>/view_models/` | Estado, selecciones, presupuesto, confirmación y cancelación. |
+| `lib/ui/<sección>/ui/` | Widgets que presentan datos y envían las acciones al ViewModel. |
+| `lib/ui/core/` | Composición de dependencias, temas, formatos y widgets comunes. |
 
-`NavegacionPrincipal` y `AccesoPerfil` evitan repetir los accesos entre el
-catálogo, Mis reservas y Perfil. `SeccionContenido`, `DatoEtiqueta` y `LineaPrecio` unifican tarjetas,
-filas y totales. La confirmación vive en `confirmacion_reserva_screen.dart`;
-la galería y las opiniones, en componentes propios de Espacios.
+`AppDependencias` crea una instancia del servicio, de cada repositorio y de los
+ViewModels compartidos. `AplicacionScope` los pone al alcance de las pantallas
+mediante `InheritedWidget` y los libera cuando se cierra la aplicación. No hay
+repositorios estáticos ni singletons. El montaje pertenece al punto de composición;
+las vistas no importan repositorios ni consultan directamente `DatosDemo`.
+`ListenableBuilder` escucha los `ChangeNotifier` de los ViewModels. Los ViewModels
+de detalle, formulario y opiniones se crean por visita y se liberan en `dispose`.
 
-Los DTO y repositorios todavía vacíos conservan los huecos de la estructura
-inicial para futuras entregas; no se necesitan para añadir una base de datos
-en esta fase. No hay dependencias nuevas.
+Referencias consultadas: [datos por capas de los apuntes](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/formulario-con-viewmodel/datos-por-capas/),
+[vista y dependencias](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/formulario-con-viewmodel/preparar-la-pantalla/)
+y [InheritedWidget](https://api.flutter.dev/flutter/widgets/InheritedWidget-class.html).
 
-## Reservas y disponibilidad en memoria
+## Precios, fechas y reservas
 
-`Reserva` y `EstadoReserva` pertenecen al dominio. `ReservasRepository` inicia
-el listado con los datos de `DatosDemo` y comparte sus cambios mediante un
-`ValueNotifier`. Confirmar crea una reserva que aparece en Mis reservas;
-cancelarla se mantiene al cambiar de sección. El perfil muestra ese mismo
-número de reservas próximas.
+- Las tarifas y los importes se guardan como **céntimos enteros**. Por ejemplo,
+  `2400` representa 24,00 €. `formatearPrecio` solo prepara su presentación.
+- `PresupuestoReserva` calcula el alquiler proporcional a la duración real con
+  aritmética entera y redondeo al céntimo. Tanto el formulario como `Reserva`
+  utilizan esa misma regla. No hay una multiplicación fija por dos en la vista.
+- Las fechas de comentarios y los límites de las franjas son `DateTime`. Las
+  duraciones son `Duration`, y se muestran como «1 hora», «1 h 30 min» o «2 horas».
+  Solo los DTO convierten las fechas de la fuente a texto ISO 8601.
+- `ServicioContratado` conserva nombre, icono, precio unitario, cantidad y total
+  como instantánea de lo contratado. La reserva guarda también usuario,
+  actividad, tarifa contratada, asistentes, inicio, fin y estado.
+- Confirmar revalida actividad, capacidad, extras de catálogo, fechas y
+  solapamientos. Una segunda pulsación no duplica la reserva. Cancelar libera
+  el turno; navegar entre secciones mantiene los cambios en memoria.
 
-Detalle y formulario consultan `DisponibilidadRepository`. Los turnos ocupados,
-las fechas pasadas y los solapamientos se comprueban de nuevo al confirmar.
-La segunda pulsación de Confirmar no duplica la reserva. Precios, capacidad y
-extras se obtienen del catálogo, y cancelar libera el turno que ocupaba la reserva.
-Las opiniones se mantienen por pista durante la misma ejecución y no modifican
-el catálogo inicial. Al reiniciar la app se recuperan los datos precargados.
+Los turnos incluyen duraciones de 60, 90 y 120 minutos. El catálogo ofrece los
+**siete días** y la elección de horario antes de presentar las pistas, con
+estados Libre/Ocupada para el turno elegido. El detalle utiliza pestañas
+**Reserva**, **Información** y **Opiniones**, cada una con su desplazamiento.
+Se mantienen la galería, el indicador, la media de opiniones y su alta local.
+Los dos botones Reservar abren el mismo espacio y el turno seleccionado.
+Las opiniones nuevas guardan la fecha real como `DateTime`.
 
-El detalle muestra los próximos tres días de disponibilidad y dos botones
-Reservar con la misma acción: uno debajo de las fotos y otro al final del
-contenido. El formulario conserva la semana completa para elegir otro día.
+La cabecera con Perfil y la barra inferior con Inicio/Mis reservas son fijas.
+Cambiar de sección utiliza un fundido de 160 ms, sin desplazamiento lateral.
+La preferencia Reducir efectos elimina esa transición.
 
-## Evitar trabajo repetido
+## Recursos locales y compilaciones
 
-Los temas se crean una vez y se reutilizan. Cambiar el tamaño del texto actualiza
-la configuración accesible sin volver a crear toda la configuración Material.
-La galería y el formulario de opiniones tienen estados independientes para
-limitar las reconstrucciones a la parte que cambia.
+Las fotografías viven en `assets/images/pistas/`, registradas en `pubspec.yaml`.
+`EspacioImagen` utiliza `Image.asset`; no necesita consultar Unsplash al ejecutar
+la app. Las fuentes y el icono también son recursos locales. El origen de las
+fotografías está documentado en `assets/images/pistas/ORIGEN.md`.
 
-`EspacioImagen` comparte carga, semántica y alternativa sin conexión. Para
-Unsplash solicita un ancho ajustado al tamaño visible y a la densidad de píxeles,
-agrupando anchos para evitar descargas por variaciones mínimas de ventana.
-En plataformas compatibles también limita el tamaño de decodificación con
-`cacheWidth`. No se han añadido paquetes de caché ni almacenamiento persistente.
+Los temas se crean una vez y se reutilizan. La galería y las opiniones conservan
+su propio estado, y los ViewModels notifican los cambios que afectan a cada vista.
+
+Los APK y la web compilada son **artefactos generados**, no código fuente:
+`build/`, `publicacion/public/app/`, `publicacion/public/apk/`, el informe PWA y
+`publicacion/dist/` están excluidos de Git. Los archivos existentes se conservan
+localmente. La web se vuelve a generar desde las fuentes en GitHub Actions.
+Para distribuir Android, genera y verifica el APK y publícalo como artefacto o
+en una Release; no lo añadas al repositorio. La página solo habilita la descarga
+si el archivo indicado en `release.json` está disponible.
 
 ## Trabajar entre dos personas
 
@@ -308,6 +329,7 @@ y antes de integrarla.
 Antes de integrar cambios:
 
 ```sh
+node tool/generar_version.mjs
 dart format lib test
 flutter analyze
 flutter test
@@ -323,6 +345,7 @@ no es una copia de datos ni sincroniza dispositivos.
 Para generar los artefactos desde la raíz del proyecto:
 
 ```sh
+node tool/generar_version.mjs
 flutter build apk --release
 flutter build web --base-href /app/ --no-web-resources-cdn --no-wasm-dry-run
 node tool/package_pwa.mjs

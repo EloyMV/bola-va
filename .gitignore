@@ -36,6 +36,10 @@ migrate_working_dir/
 /.private/
 /entrega/
 /publicacion/dist/
+/publicacion/public/app/
+/publicacion/public/apk/
+/publicacion/pwa-report.json
+*.apk
 
 # Symbolication related
 app.*.symbols

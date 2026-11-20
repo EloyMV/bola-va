@@ -16,6 +16,9 @@ async function loadRelease() {
       throw new Error('Faltan metadatos de descarga del APK.');
     }
 
+    const apkUrl = new URL(release.apk.path, document.baseURI);
+    const apkResponse = await fetch(apkUrl, { method: 'HEAD', cache: 'no-store' });
+    if (!apkResponse.ok) throw new Error('El APK todavía no está publicado.');
     document.getElementById('release-version').textContent = release.version;
     document.getElementById('apk-size').textContent = formatBytes(release.apk.sizeBytes);
     document.getElementById('min-android').textContent = release.minAndroid;
