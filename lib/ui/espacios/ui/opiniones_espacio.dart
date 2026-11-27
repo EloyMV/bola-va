@@ -7,6 +7,7 @@ import '../../../domain/models/espacio.dart';
 import '../../core/formatters/formatos.dart';
 import '../../core/theme/app_colores.dart';
 import '../../core/theme/app_espaciado.dart';
+import '../../core/ui/navegacion_principal.dart';
 
 class OpinionesEspacio extends StatefulWidget {
   const OpinionesEspacio({super.key, required this.espacio});
@@ -92,6 +93,7 @@ class _OpinionesEspacioState extends State<OpinionesEspacio> {
         Text('Añadir una opinión', style: tema.textTheme.titleMedium),
         const SizedBox(height: AppEspaciado.xs),
         TextField(
+          enabled: viewModel!.usuario != null,
           controller: _controladorOpinion,
           maxLines: 3,
           textCapitalization: TextCapitalization.sentences,
@@ -111,9 +113,11 @@ class _OpinionesEspacioState extends State<OpinionesEspacio> {
             for (var puntuacion = 1; puntuacion <= 5; puntuacion++)
               IconButton(
                 tooltip: '$puntuacion estrellas',
-                onPressed: () => setState(() {
-                  _puntuacionSeleccionada = puntuacion;
-                }),
+                onPressed: viewModel!.usuario == null
+                    ? null
+                    : () => setState(() {
+                        _puntuacionSeleccionada = puntuacion;
+                      }),
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -130,9 +134,18 @@ class _OpinionesEspacioState extends State<OpinionesEspacio> {
         ),
         const SizedBox(height: AppEspaciado.sm),
         FilledButton.icon(
-          onPressed: () => _agregarOpinion(context),
+          onPressed: () => viewModel!.usuario == null
+              ? abrirAcceso(
+                  context,
+                  destinoPendiente: '/espacios/${widget.espacio.id}',
+                )
+              : _agregarOpinion(context),
           icon: const Icon(Icons.rate_review_outlined),
-          label: const Text('Publicar opinión'),
+          label: Text(
+            viewModel!.usuario == null
+                ? 'Inicia sesión para opinar'
+                : 'Publicar opinión',
+          ),
         ),
       ],
     );

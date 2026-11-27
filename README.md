@@ -74,10 +74,10 @@ Para mantener el diseño común:
 
 ## Pantallas preparadas
 
-El login y el registro incluyen sus campos y acciones simuladas. El catálogo
-muestra las pistas de demostración con detalle, galería, disponibilidad y opiniones.
-El formulario de reserva, su confirmación y Mis reservas comparten el estado en
-memoria; Perfil muestra la misma cuenta y permite cambiar las preferencias.
+El acceso, el registro y la reserva tienen formularios validados y ViewModels.
+El catálogo público muestra las pistas con detalle, galería, disponibilidad y opiniones.
+La revisión y la confirmación utilizan el mismo borrador y cálculo del precio.
+Mis reservas y Perfil muestran los datos del usuario de la sesión en memoria.
 Las pantallas principales conservan un parámetro opcional `contenido` para probar
 una composición alternativa sin reconstruir el diseño exterior. El formulario de acceso ocupa hasta 460
 píxeles lógicos en escritorio; la composición compacta llega a 480 y el contenido
@@ -111,8 +111,8 @@ Widget ejemploAcceso() {
         ),
         const SizedBox(height: AppEspaciado.md),
         const TextField(
-          decoration: InputDecoration(labelText: 'Contraseña'),
-          obscureText: true,
+          decoration: InputDecoration(labelText: 'Nombre'),
+          keyboardType: TextInputType.name,
         ),
       ],
     ),
@@ -124,66 +124,87 @@ Los campos ya usan los bordes, colores y textos del tema.
 
 ## Login
 
-Al arrancar se muestra `LoginScreen`. Los campos están rellenados con
-`alex.garcia@bolava.es` y `padel1234`; la contraseña se muestra oculta. Se puede
-cambiar o borrar cualquier dato: Entrar abre la cuenta de «Álex García».
-Google y Apple conducen al mismo acceso. En esta fase no se comprueban
-credenciales ni se conectan cuentas externas; la interfaz no muestra carteles
-de simulación.
+`LoginScreen` solicita nombre y correo, ambos obligatorios. Precarga los datos
+de Álex para facilitar la primera entrada. También se puede acceder con Marta
+o con cualquier cuenta creada durante la ejecución:
 
-Los componentes específicos están en `lib/ui/acceso/ui/`:
+| Nombre | Correo |
+| --- | --- |
+| Álex García | alex.garcia@bolava.es |
+| Marta Soler | marta.soler@bolava.es |
 
-- `CampoAcceso`: recibe etiqueta, icono, valor inicial, tipo de teclado y la
-  variante `esContrasena`. Se reutiliza para nombre, correo y contraseñas.
-- `BotonAccesoSocial`: recibe proveedor, icono y acción. Se reutiliza para Google
-  y Apple con el mismo aspecto.
+`LoginViewModel` valida y consulta `UsuariosRepository`: el nombre y el correo
+deben corresponder a la misma ficha. Se eliminan espacios exteriores y se
+comparan los correos sin distinguir mayúsculas. Un fallo conserva lo escrito
+y muestra «Los datos de acceso no son correctos». No se usan contraseñas.
 
-`TextFormField` dibuja cada campo y `initialValue` aporta su texto inicial. En
-esta demostración no hace falta guardar ni validar lo escrito. `Form` agrupa
-los campos para poder ampliar el formulario más adelante.
+`Form` y su `GlobalKey<FormState>` pertenecen a la pantalla. Los controladores
+comunican las ediciones al ViewModel y se liberan en `dispose`. Los errores
+aparecen junto a cada campo y se actualizan al corregir después del primer intento.
+`CampoAcceso` comparte etiquetas, teclado, validadores y apariencia.
 
-Registrarse abre el registro con `Navigator.push` y
-`MaterialPageRoute`. La flecha superior permite regresar al login conservando
-lo escrito.
-
-Entrar abre el catálogo de pistas. Cerrar sesión está dentro de Perfil y
-vuelve a un login nuevo. Ambos cambios utilizan
-`pushAndRemoveUntil` con una condición que siempre devuelve `false`: se retiran
-todas las pantallas anteriores, para que Atrás no vuelva al acceso tras entrar
-ni a la sesión después de cerrarla. El nombre y correo de la cuenta se obtienen
-de `DatosDemo.usuario`. Perfil utiliza la función `cerrarSesion`,
-definida en `lib/ui/acceso/ui/cerrar_sesion.dart`.
-
-Referencias del curso: [TextFormField](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/controles-de-entrada/texto-y-edicion/),
-[Navigator](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/navegacion/entre-pantallas/)
-y [componentes del catálogo](https://jovisal1.github.io/ApuntesPMDM/widgets/configuracion-de-un-asistente-de-ia/el-proyecto-del-catalogo/).
+Explorar espacios permite consultar catálogo y detalle sin sesión. Al intentar
+reservar o abrir una sección personal se conserva el destino pendiente. Entrar
+correctamente recupera ese destino; limpiar, un acceso fallido o pasar por
+Registro no lo eliminan. La sesión se comparte con `SesionViewModel` y termina
+al cerrar la aplicación o confirmar Cerrar sesión.
 
 ## Registro
 
-`RegistroScreen` reutiliza `CampoAcceso` para nombre y apellidos, correo,
-contraseña y repetición de contraseña. Los cuatro campos llevan etiquetas
-visibles y datos fijos precargados; las dos contraseñas están ocultas. Cambiar
-los textos no crea una cuenta ni modifica el usuario de demostración.
+`RegistroScreen` comienza vacío y solicita nombre, correo, confirmación del
+correo y aceptación de las condiciones. `RegistroViewModel` comprueba formato,
+coincidencia y duplicados, incluidos los usuarios iniciales y las altas nuevas.
+El repositorio aplica el mismo criterio de normalización que el acceso.
 
-Crear cuenta abre una confirmación con `showDialog` y `AlertDialog`,
-como en el apartado de [diálogos del curso](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/navegacion/dialogos/).
-El diálogo permite seguir en el registro o volver al login. `await` espera la
-respuesta: el botón Volver al login devuelve `true` al cerrar el diálogo y
-después se retira la pantalla de registro. `context.mounted` comprueba que la
-pantalla siga existiendo antes de utilizar su contexto tras esa espera.
+Un alta válida crea una sola ficha con identificador propio y vuelve al acceso
+con nombre y correo precargados y el mensaje «Cuenta creada. Ya puedes iniciar
+sesión». No inicia sesión automáticamente. La cuenta existe solo en memoria y
+`Usuario` y su DTO siguen sin contraseñas, confirmación de correo ni condiciones.
 
-También se puede regresar con Volver al inicio de sesión, la flecha superior o
-Atrás. Entrar en la aplicación se hace siempre desde el login. No hay validación,
-base de datos ni guardado de campos; tampoco se añaden contraseñas a `Usuario`
-ni a su DTO. Al abrir de nuevo el registro reaparecen los valores de demostración.
+## Entrega 2, parte 2: reserva y borradores
+
+Nueva reserva recibe el identificador del espacio y el ViewModel obtiene sus
+datos mediante el repositorio. Muestra actividad, selector de fecha, horas de
+inicio y fin, asistentes y extras. Valida horas en punto del mismo día, inicio
+futuro, duración mínima de una hora, aforo y extras del catálogo sin duplicados.
+Las reservas iniciales de 90 minutos se conservan como datos anteriores; las
+nuevas solicitudes utilizan horas completas.
+
+El desglose provisional se actualiza al editar. Si el formulario es inválido,
+se pide corregirlo antes de mostrar un total. `PresupuestoReserva` comparte el
+cálculo en céntimos entre formulario, revisión y reserva guardada: alquiler según
+las horas más cada extra una sola vez; el número de asistentes no cambia el precio.
+
+Continuar abre Revisión y todavía no guarda. La revisión muestra datos,
+contacto y desglose. Volver a editar conserva **el mismo borrador**, incluidos
+los errores que puedan corregirse. Confirmar revalida sesión, disponibilidad,
+datos y precio; guarda una única reserva del usuario actual y sustituye el
+recorrido de edición por la confirmación. Atrás no vuelve al envío. Una revisión
+sin borrador ofrece regresar al formulario, y una reserva ajena se trata como
+inexistente. Mis reservas se actualiza al guardar y solo contiene reservas propias.
+
+**Política de borradores:** volver de Revisión al formulario conserva los valores.
+Cambiar de sección, salir de un formulario modificado o limpiarlo pide
+confirmación; cancelar conserva todos los datos. Aceptar descartar y salir
+elimina el borrador. Un formulario sin cambios no pregunta. `PopScope` protege
+Atrás y la flecha; los botones y la navegación entre secciones consultan la misma
+protección antes de navegar. `proteccion_formulario.dart` comparte estilo y
+acciones de los diálogos de descarte, limpieza y cierre de sesión.
+
+Los formularios se conectan al `Navigator` existente con identificadores y
+nombres de ruta para facilitar su integración con la configuración de rutas de
+la parte 1. Esta rama no añade dependencias, bases de datos ni servicios remotos.
+
+Referencias consultadas: [Formularios de la entrega 2](https://jovisal1.github.io/ApuntesPMDM/proyecto-integrador/entrega-2/formularios/),
+[formulario con ViewModel](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/formulario-con-viewmodel/),
+[controladores](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/formulario-con-viewmodel/controladores-y-cambios/)
+y [cambios sin guardar con PopScope](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/navegacion-avanzada/cambios-sin-guardar/).
 
 ## Perfil y ajustes
 
-`PerfilScreen`, en `lib/ui/perfil/ui/`, muestra el usuario ficticio compartido
-con el login y el registro: «Álex García», `alex.garcia@bolava.es` e iniciales AG.
-`Usuario`, en `domain/models/`, contiene solo información pública, y su instancia
-fija está en `DatosDemo`. Escribir otros datos en el acceso o registro no modifica
-ese usuario ni crea una cuenta.
+`PerfilScreen`, en `lib/ui/perfil/ui/`, muestra la cuenta obtenida al iniciar
+sesión, incluidas las creadas desde Registro. `Usuario`, en `domain/models/`,
+contiene solo información pública. Los datos iniciales viven en `DatosDemo`.
 
 `TarjetaUsuario` muestra la identidad con `CircleAvatar`. `SeccionContenido` agrupa
 las preferencias y la información del proyecto con el tema común. `PreferenciasPerfil`
@@ -205,8 +226,10 @@ del dispositivo. El horario favorito se selecciona inicialmente en Nueva reserva
 cambiarlo para una partida no modifica la preferencia general. Activar los avisos
 muestra una recomendación en esa pantalla; desactivarlos la oculta.
 
-Los ajustes se conservan al navegar y cerrar sesión mientras la aplicación
-sigue abierta. Al reiniciarla vuelven a Claro, avisos desactivados y Tarde.
+Los ajustes se conservan al navegar. Cerrar sesión pide confirmación, borra el
+recorrido privado y restablece avisos y horario favorito. Apariencia y
+accesibilidad siguen aplicándose al acceso para mantener la legibilidad.
+Al reiniciar vuelven a sus valores iniciales: Claro, avisos desactivados y Tarde.
 No se añade persistencia ni se envían notificaciones fuera de la app.
 
 La sección `AccesibilidadPerfil`, en su propio archivo, permite ajustar el texto
@@ -288,12 +311,12 @@ y [InheritedWidget](https://api.flutter.dev/flutter/widgets/InheritedWidget-clas
   solapamientos. Una segunda pulsación no duplica la reserva. Cancelar libera
   el turno; navegar entre secciones mantiene los cambios en memoria.
 
-Los turnos incluyen duraciones de 60, 90 y 120 minutos. El catálogo ofrece los
-**siete días** y la elección de horario antes de presentar las pistas, con
-estados Libre/Ocupada para el turno elegido. El detalle utiliza pestañas
+La disponibilidad conserva **siete días**, con estados Libre/Ocupada para los
+turnos. Las solicitudes nuevas se hacen con horas completas; las reservas
+iniciales pueden mostrar duraciones anteriores de 90 minutos. El detalle utiliza pestañas
 **Reserva**, **Información** y **Opiniones**, cada una con su desplazamiento.
 Se mantienen la galería, el indicador, la media de opiniones y su alta local.
-Los dos botones Reservar abren el mismo espacio y el turno seleccionado.
+Reservar abre el formulario del mismo espacio con un horario inicial sugerido.
 Las opiniones nuevas guardan la fecha real como `DateTime`.
 
 La cabecera con Perfil y la barra inferior con Inicio/Mis reservas son fijas.

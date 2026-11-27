@@ -9,9 +9,7 @@ import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
 
 Future<void> pulsar(WidgetTester tester, String texto) async {
-  final coincidencia = texto == 'Crear cuenta'
-      ? find.widgetWithText(FilledButton, texto)
-      : find.text(texto);
+  final coincidencia = find.text(texto).last;
   await tester.ensureVisible(coincidencia);
   await tester.tap(coincidencia);
   await tester.pumpAndSettle();
@@ -24,35 +22,45 @@ void configurarVista(WidgetTester tester, Size tamano) {
   addTearDown(tester.view.resetPhysicalSize);
 }
 
+Future<void> crearCuenta(WidgetTester tester, String correo) async {
+  await tester.enterText(find.byType(TextFormField).at(0), 'Lucía Vidal');
+  await tester.enterText(find.byType(TextFormField).at(1), correo);
+  await tester.enterText(find.byType(TextFormField).at(2), correo);
+  await tester.ensureVisible(find.byType(CheckboxListTile));
+  await tester.tap(find.byType(CheckboxListTile));
+  await tester.pumpAndSettle();
+  await pulsar(tester, 'Crear cuenta');
+}
+
 void main() {
-  setUp(prepararDatos);
-  testWidgets(
-    'El recorrido de acceso funciona en la composición de escritorio',
-    (tester) async {
-      configurarVista(tester, const Size(1440, 900));
-      await pumpApp(tester, const MyApp());
-      await tester.pumpAndSettle();
-      expect(find.text('Bola Va'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+  setUp(() => prepararDatos(iniciarSesion: false));
 
-      await pulsar(tester, 'Registrarse');
-      expect(find.byType(RegistroScreen), findsOneWidget);
-      await pulsar(tester, 'Crear cuenta');
-      expect(find.byType(AlertDialog), findsOneWidget);
-      await pulsar(tester, 'Volver al login');
-      expect(find.byType(BackButton), findsNothing);
-      await pulsar(tester, 'Entrar');
-      expect(find.byType(EspaciosScreen), findsOneWidget);
-      await pulsar(tester, 'Perfil');
-      await pulsar(tester, 'Cerrar sesión');
-      expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.byType(BackButton), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('Acceso y alta funcionan en la composición de escritorio', (
+    tester,
+  ) async {
+    configurarVista(tester, const Size(1440, 900));
+    await pumpApp(tester, const MyApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Bola Va'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await pulsar(tester, 'Registrarse');
+    expect(find.byType(RegistroScreen), findsOneWidget);
+    await crearCuenta(tester, 'lucia.desktop@bolava.es');
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(
+      find.text('Cuenta creada. Ya puedes iniciar sesión'),
+      findsOneWidget,
+    );
+    expect(find.byType(BackButton), findsNothing);
+    expect(datosPrueba.sesion.iniciada, isFalse);
+    await pulsar(tester, 'Entrar');
+    expect(find.byType(EspaciosScreen), findsOneWidget);
+    expect(datosPrueba.sesion.usuario!.nombre, 'Lucía Vidal');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
-    'Texto grande y movimiento reducido mantienen el formulario usable',
+    'Texto grande y movimiento reducido mantienen usable el formulario',
     (tester) async {
       configurarVista(tester, const Size(1024, 640));
       await pumpApp(
@@ -70,14 +78,14 @@ void main() {
         ),
       );
       await pulsar(tester, 'Registrarse');
-      await tester.ensureVisible(find.byType(TextFormField).last);
-      await tester.enterText(
-        find.byType(TextFormField).last,
-        'clave de prueba',
-      );
       await pulsar(tester, 'Crear cuenta');
-      await pulsar(tester, 'Volver al login');
+      expect(find.text('Introduce tu nombre y apellidos'), findsOneWidget);
+      await crearCuenta(tester, 'lucia.grande@bolava.es');
       expect(find.byType(LoginScreen), findsOneWidget);
+      expect(
+        find.text('Cuenta creada. Ya puedes iniciar sesión'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

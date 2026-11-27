@@ -19,6 +19,13 @@ Future<void> abrirPerfil(WidgetTester tester) async {
   await pulsar(tester, find.text('Perfil'));
 }
 
+Future<void> cerrarSesion(WidgetTester tester) async {
+  await pulsar(tester, find.text('Cerrar sesión'));
+  expect(find.byType(AlertDialog), findsOneWidget);
+  await pulsar(tester, find.widgetWithText(FilledButton, 'Cerrar sesión'));
+  expect(datosPrueba.usuariosRepository.actual, isNull);
+}
+
 void restablecer() {
   AppPreferencias.tema.value = ThemeMode.light;
   AppPreferencias.escalaTexto.value = 1;
@@ -65,7 +72,7 @@ void main() {
         ),
         isTrue,
       );
-      await pulsar(tester, find.text('Cerrar sesión'));
+      await cerrarSesion(tester);
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(
         MediaQuery.disableAnimationsOf(
@@ -99,7 +106,7 @@ void main() {
       expect(find.text('Accesibilidad'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await pulsar(tester, find.byKey(const Key('restablecer-accesibilidad')));
-      await pulsar(tester, find.text('Cerrar sesión'));
+      await cerrarSesion(tester);
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

@@ -3,20 +3,46 @@ import 'package:flutter/material.dart';
 import '../../espacios/ui/espacios_screen.dart';
 import '../../perfil/ui/perfil_screen.dart';
 import '../../reservas/ui/mis_reservas_screen.dart';
+import '../../reservas/ui/nueva_reserva_screen.dart';
+import '../../espacios/ui/espacio_detalle_screen.dart';
+import '../../acceso/ui/login_screen.dart';
+import '../../../domain/models/franja_disponibilidad.dart';
+import '../aplicacion_scope.dart';
 import '../theme/app_bordes.dart';
 import '../theme/app_espaciado.dart';
+import 'proteccion_formulario.dart';
 
 enum SeccionPrincipal { espacios, reservas, perfil }
 
 /// Abre una sección principal y retira detalles o formularios anteriores.
-void abrirSeccionPrincipal(BuildContext context, SeccionPrincipal seccion) {
+Future<void> abrirSeccionPrincipal(
+  BuildContext context,
+  SeccionPrincipal seccion,
+) async {
+  if (!await confirmarSalidaFormulario(context) || !context.mounted) return;
+  final sesion = AplicacionScope.of(context).sesion;
+  final ruta = switch (seccion) {
+    SeccionPrincipal.espacios => '/espacios',
+    SeccionPrincipal.reservas => '/reservas',
+    SeccionPrincipal.perfil => '/perfil',
+  };
+  if (seccion != SeccionPrincipal.espacios && !sesion.iniciada) {
+    sesion.solicitarDestino(ruta);
+    _sustituir(context, const LoginScreen(), '/acceso');
+    return;
+  }
   final destino = switch (seccion) {
     SeccionPrincipal.espacios => const EspaciosScreen(),
     SeccionPrincipal.reservas => const MisReservasScreen(),
     SeccionPrincipal.perfil => const PerfilScreen(),
   };
+  _sustituir(context, destino, ruta);
+}
+
+void _sustituir(BuildContext context, Widget destino, String ruta) {
   Navigator.of(context).pushAndRemoveUntil<void>(
     PageRouteBuilder<void>(
+      settings: RouteSettings(name: ruta),
       pageBuilder: (context, animation, secondaryAnimation) => destino,
       transitionDuration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
@@ -27,6 +53,104 @@ void abrirSeccionPrincipal(BuildContext context, SeccionPrincipal seccion) {
     ),
     (route) => false,
   );
+}
+
+Future<void> explorarEspacios(
+  BuildContext context, {
+  bool? tieneCambios,
+}) async {
+  if (!await confirmarSalidaFormulario(context, tieneCambios: tieneCambios) ||
+      !context.mounted) {
+    return;
+  }
+  _sustituir(context, const EspaciosScreen(), '/espacios');
+}
+
+Future<void> abrirAcceso(
+  BuildContext context, {
+  String? destinoPendiente,
+  FranjaDisponibilidad? turnoInicial,
+}) async {
+  if (!await confirmarSalidaFormulario(context) || !context.mounted) return;
+  final sesion = AplicacionScope.of(context).sesion;
+  if (destinoPendiente != null) {
+    sesion.solicitarDestino(destinoPendiente, turno: turnoInicial);
+  }
+  Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: '/acceso'),
+      builder: (_) => const LoginScreen(),
+    ),
+  );
+}
+
+/// Conserva el espacio solicitado mientras se completa el acceso o el registro.
+Future<void> abrirReserva(
+  BuildContext context,
+  String espacioId, {
+  FranjaDisponibilidad? turnoInicial,
+}) async {
+  final dependencias = AplicacionScope.of(context);
+  if (!dependencias.sesion.iniciada) {
+    await abrirAcceso(
+      context,
+      destinoPendiente: '/espacios/$espacioId/reservar',
+      turnoInicial: turnoInicial,
+    );
+    return;
+  }
+  if (!await confirmarSalidaFormulario(context) || !context.mounted) return;
+  Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      settings: RouteSettings(name: '/espacios/$espacioId/reservar'),
+      builder: (_) =>
+          NuevaReservaScreen(espacioId: espacioId, turnoInicial: turnoInicial),
+    ),
+  );
+}
+
+void completarAcceso(BuildContext context) {
+  final dependencias = AplicacionScope.of(context);
+  final sesion = dependencias.sesion;
+  if (!sesion.iniciada) return;
+  final ruta = sesion.destinoPendiente ?? '/espacios';
+  final turno = sesion.turnoPendiente;
+  sesion.limpiarDestino();
+  final partes = Uri.tryParse(ruta)?.pathSegments ?? <String>[];
+  if (partes.length == 3 &&
+      partes[0] == 'espacios' &&
+      partes[2] == 'reservar') {
+    final espacio = dependencias.espacios.buscar(partes[1]);
+    if (espacio != null) {
+      // El regreso desde el acceso recupera también el detalle bajo el formulario.
+      _sustituir(
+        context,
+        EspacioDetalleScreen(espacio: espacio, turnoInicial: turno),
+        '/espacios/${espacio.id}',
+      );
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          settings: RouteSettings(name: ruta),
+          builder: (_) =>
+              NuevaReservaScreen(espacioId: espacio.id, turnoInicial: turno),
+        ),
+      );
+    } else {
+      _sustituir(context, NuevaReservaScreen(espacioId: partes[1]), ruta);
+    }
+  } else if (ruta == '/reservas') {
+    _sustituir(context, const MisReservasScreen(), ruta);
+  } else if (ruta == '/perfil') {
+    _sustituir(context, const PerfilScreen(), ruta);
+  } else if (partes.length == 2 && partes[0] == 'espacios') {
+    _sustituir(
+      context,
+      EspacioDetalleScreen(espacio: dependencias.espacios.buscar(partes[1])),
+      ruta,
+    );
+  } else {
+    _sustituir(context, const EspaciosScreen(), '/espacios');
+  }
 }
 
 /// Acceso al perfil compartido por las cabeceras de la sesión.

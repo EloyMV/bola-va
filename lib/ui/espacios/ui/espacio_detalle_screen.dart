@@ -10,7 +10,7 @@ import '../../core/ui/seccion_contenido.dart';
 import '../../core/ui/estado_vacio.dart';
 import '../../core/ui/selector_disponibilidad.dart';
 import '../../core/ui/dato_etiqueta.dart';
-import '../../reservas/ui/nueva_reserva_screen.dart';
+import '../../core/ui/navegacion_principal.dart';
 import '../view_models/detalle_espacio_view_model.dart';
 import 'galeria_espacio.dart';
 import 'opiniones_espacio.dart';
@@ -233,12 +233,7 @@ class _DetalleState extends State<EspacioDetalleScreen> {
   );
   Widget _reservar(Espacio espacio) => FilledButton.icon(
     onPressed: vm!.turno.libre
-        ? () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  NuevaReservaScreen(espacio: espacio, turnoInicial: vm!.turno),
-            ),
-          )
+        ? () => abrirReserva(context, espacio.id, turnoInicial: vm!.turno)
         : null,
     icon: const Icon(Icons.event_available_outlined),
     label: const Text('Reservar'),

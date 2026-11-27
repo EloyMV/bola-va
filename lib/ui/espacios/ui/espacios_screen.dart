@@ -18,7 +18,9 @@ class EspaciosScreen extends StatelessWidget {
       listenable: vm,
       builder: (context, child) => PaginaBase(
         titulo: 'Pistas de pádel',
-        subtitulo: 'Hola, ${nombreUsuario ?? vm.nombreUsuario}.',
+        subtitulo: (nombreUsuario ?? vm.nombreUsuario).isEmpty
+            ? 'Encuentra tu pista y prepara tu próxima partida.'
+            : 'Hola, ${nombreUsuario ?? vm.nombreUsuario}.',
         seccionActual: SeccionPrincipal.espacios,
         child:
             contenido ??

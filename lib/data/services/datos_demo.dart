@@ -9,12 +9,22 @@ import '../../domain/models/servicio_contratado.dart';
 import '../../domain/models/usuario.dart';
 
 abstract final class DatosDemo {
-  // Los accesos simulados y el perfil representan siempre a la misma persona.
+  // Usuarios iniciales del repositorio en memoria.
   static const usuario = Usuario(
     nombre: 'Álex García',
     correo: 'alex.garcia@bolava.es',
     iniciales: 'AG',
   );
+
+  static const usuarios = [
+    usuario,
+    Usuario(
+      id: 'marta',
+      nombre: 'Marta Soler',
+      correo: 'marta.soler@bolava.es',
+      iniciales: 'MS',
+    ),
+  ];
 
   static final List<Comentario> _opinionesDemo = [
     Comentario(

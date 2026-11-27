@@ -6,8 +6,13 @@ import 'package:proyecto/ui/core/aplicacion_scope.dart';
 
 // Estado exclusivo de cada caso, nunca compartido con la aplicación real.
 late AppDependencias datosPrueba;
-void prepararDatos() {
+void prepararDatos({bool iniciarSesion = true}) {
   datosPrueba = AppDependencias(reloj: () => DateTime(2026, 11, 13, 8));
+  if (iniciarSesion) {
+    datosPrueba.usuariosRepository.iniciarSesion(
+      datosPrueba.usuariosRepository.inicial,
+    );
+  }
 }
 
 Future<void> pumpApp(WidgetTester tester, Widget widget) => tester.pumpWidget(

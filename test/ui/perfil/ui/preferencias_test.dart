@@ -19,6 +19,8 @@ import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 
 import 'package:proyecto/ui/reservas/ui/nueva_reserva_screen.dart';
+import 'package:proyecto/ui/reservas/ui/revision_reserva_screen.dart';
+import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
 
 void restaurarPreferencias() {
   AppPreferencias.tema.value = ThemeMode.light;
@@ -45,14 +47,7 @@ Future<void> pulsar(WidgetTester tester, String texto) async {
 }
 
 Future<void> elegir<T>(WidgetTester tester, String opcion) async {
-  final horario = find.byWidgetPredicate(
-    (w) =>
-        w is DropdownButtonFormField<String> &&
-        w.decoration.labelText == 'Horario',
-  );
-  final campo = horario.evaluate().isNotEmpty
-      ? horario
-      : find.byType(DropdownButtonFormField<T>);
+  final campo = find.byType(DropdownButtonFormField<T>);
 
   await tester.ensureVisible(campo);
 
@@ -125,6 +120,25 @@ void comprobarHorario(String horario) {
   );
 }
 
+void comprobarHoraInicio(WidgetTester tester, int hora) {
+  final selector = find.byWidgetPredicate(
+    (w) =>
+        w is DropdownButtonFormField<int> &&
+        w.decoration.labelText == 'Hora de inicio',
+  );
+  expect(
+    tester.widget<DropdownButtonFormField<int>>(selector).initialValue,
+    hora,
+  );
+}
+
+Future<void> cerrarSesion(WidgetTester tester) async {
+  await pulsar(tester, 'Cerrar sesión');
+  expect(find.byType(AlertDialog), findsOneWidget);
+  await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(prepararDatos);
 
@@ -155,9 +169,21 @@ void main() {
 
     await pulsar(tester, 'Perfil');
 
+    await elegir<String>(tester, 'Noche');
+    AppPreferencias.avisosReservas.value = true;
     await pulsar(tester, 'Cerrar sesión');
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await pulsar(tester, 'Cancelar');
+    expect(find.byType(PerfilScreen), findsOneWidget);
+    expect(datosPrueba.usuariosRepository.actual, isNotNull);
+    expect(AppPreferencias.horarioFavorito.value, 'Noche');
+    expect(AppPreferencias.avisosReservas.value, isTrue);
+    await cerrarSesion(tester);
 
     expect(find.byType(LoginScreen), findsOneWidget);
+    expect(datosPrueba.usuariosRepository.actual, isNull);
+    expect(AppPreferencias.horarioFavorito.value, 'Tarde');
+    expect(AppPreferencias.avisosReservas.value, isFalse);
 
     expect(
       Theme.of(tester.element(find.byType(TextFormField).first)).brightness,
@@ -299,7 +325,7 @@ void main() {
   });
 
   testWidgets(
-    'Horario y avisos modifican la reserva y se conservan al navegar',
+    'Horario y avisos se aplican al formulario y se conservan al revisar',
 
     (tester) async {
       await abrirPerfil(tester);
@@ -316,9 +342,16 @@ void main() {
 
       expect(tester.widget<CheckboxListTile>(avisos).value, isTrue);
 
+      final sugerencia = datosPrueba.crearNuevaReservaPorId(
+        'central',
+        horarioFavorito: AppPreferencias.horarioFavorito.value,
+      )!;
+      expect(sugerencia.horario, 'Noche');
+      sugerencia.dispose();
+
       await prepararReserva(tester);
 
-      comprobarHorario('Noche');
+      comprobarHoraInicio(tester, 18);
 
       expect(find.byKey(const Key('aviso-reserva')), findsOneWidget);
 
@@ -328,13 +361,27 @@ void main() {
         findsOneWidget,
       );
 
-      await elegir<String>(tester, 'Mañana');
-
-      comprobarHorario('Mañana');
+      final selectorInicio = find.byWidgetPredicate(
+        (w) =>
+            w is DropdownButtonFormField<int> &&
+            w.decoration.labelText == 'Hora de inicio',
+      );
+      await tester.ensureVisible(selectorInicio);
+      await tester.tap(selectorInicio);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('19:00').last);
+      await tester.pumpAndSettle();
+      comprobarHoraInicio(tester, 19);
 
       await tester.pageBack();
 
       await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await pulsar(tester, 'Seguir editando');
+      comprobarHoraInicio(tester, 19);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await pulsar(tester, 'Descartar cambios');
 
       await tester.pageBack();
 
@@ -354,9 +401,33 @@ void main() {
 
       await prepararReserva(tester);
 
-      comprobarHorario('Noche');
+      comprobarHoraInicio(tester, 18);
 
       expect(find.byKey(const Key('aviso-reserva')), findsNothing);
+
+      final reservasAntes =
+          datosPrueba.reservasRepository.delUsuarioActual.length;
+      await pulsar(tester, 'Continuar');
+      expect(find.byType(RevisionReservaScreen), findsOneWidget);
+      expect(
+        datosPrueba.reservasRepository.delUsuarioActual,
+        hasLength(reservasAntes),
+      );
+      await pulsar(tester, 'Confirmar reserva');
+      expect(find.byType(ConfirmacionReservaScreen), findsOneWidget);
+      expect(
+        datosPrueba.reservasRepository.delUsuarioActual,
+        hasLength(reservasAntes + 1),
+      );
+      expect(
+        datosPrueba.reservasRepository.delUsuarioActual.last.inicio.hour,
+        18,
+      );
+      await pulsar(tester, 'Ver mis reservas');
+      expect(find.byType(MisReservasScreen), findsOneWidget);
+      await pulsar(tester, 'Perfil');
+      comprobarHorario('Noche');
+      expect(AppPreferencias.avisosReservas.value, isFalse);
 
       expect(tester.takeException(), isNull);
     },
@@ -391,7 +462,7 @@ void main() {
 
     expect(etiquetas, findsNothing);
 
-    await pulsar(tester, 'Volver al login');
+    await pulsar(tester, 'Volver al inicio de sesión');
 
     await pulsar(tester, 'Entrar');
 

@@ -2,103 +2,240 @@ import 'package:flutter/material.dart';
 
 import '../../core/aplicacion_scope.dart';
 import '../../core/theme/app_espaciado.dart';
+import '../../core/ui/proteccion_formulario.dart';
+import '../view_models/registro_view_model.dart';
 import 'campo_acceso.dart';
+import 'login_screen.dart';
 import 'pagina_acceso.dart';
 
-/// Alta ficticia: los campos solo muestran datos y no se guarda ninguna cuenta.
-class RegistroScreen extends StatelessWidget {
+class RegistroScreen extends StatefulWidget {
   const RegistroScreen({super.key, this.contenido});
 
   final Widget? contenido;
 
-  Future<void> _mostrarConfirmacion(BuildContext context) async {
-    final volverAlLogin = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: const Text('Todo listo'),
-        content: const Text('Vuelve al inicio de sesión para continuar.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Seguir aquí'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Volver al login'),
-          ),
-        ],
-      ),
-    );
+  @override
+  State<RegistroScreen> createState() => _RegistroScreenState();
+}
 
-    // El diálogo devuelve true solo al elegir volver al login.
-    if (!context.mounted || volverAlLogin != true) return;
-    Navigator.of(context).pop();
+class _RegistroScreenState extends State<RegistroScreen> {
+  RegistroViewModel? _viewModel;
+  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final _nombreController = TextEditingController();
+  final _correoController = TextEditingController();
+  final _confirmacionController = TextEditingController();
+  bool _sincronizando = false;
+  bool _intentoRegistro = false;
+  bool _salidaAutorizada = false;
+
+  RegistroViewModel get vm => _viewModel!;
+
+  @override
+  void initState() {
+    super.initState();
+    _nombreController.addListener(_actualizarNombre);
+    _correoController.addListener(_actualizarCorreo);
+    _confirmacionController.addListener(_actualizarConfirmacion);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return PaginaAcceso(
-      titulo: 'Crear cuenta',
-      cabecera: 'Bola Va',
-      mensaje: 'Nos vemos en la pista.',
-      child:
-          contenido ??
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Form(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    CampoAcceso(
-                      etiqueta: 'Nombre y apellidos',
-                      icono: Icons.person_outline,
-                      valorInicial: AplicacionScope.of(context)
-                          .perfil
-                          .usuario
-                          .nombre,
-                      tipoTeclado: TextInputType.name,
-                    ),
-                    const SizedBox(height: AppEspaciado.md),
-                    CampoAcceso(
-                      etiqueta: 'Correo electrónico',
-                      icono: Icons.mail_outline,
-                      valorInicial: AplicacionScope.of(context)
-                          .perfil
-                          .usuario
-                          .correo,
-                      tipoTeclado: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: AppEspaciado.md),
-                    const CampoAcceso(
-                      etiqueta: 'Contraseña',
-                      icono: Icons.lock_outline,
-                      valorInicial: 'padel1234',
-                      esContrasena: true,
-                    ),
-                    const SizedBox(height: AppEspaciado.md),
-                    const CampoAcceso(
-                      etiqueta: 'Repetir contraseña',
-                      icono: Icons.lock_outline,
-                      valorInicial: 'padel1234',
-                      esContrasena: true,
-                    ),
-                    const SizedBox(height: AppEspaciado.lg),
-                    FilledButton(
-                      onPressed: () => _mostrarConfirmacion(context),
-                      child: const Text('Crear cuenta'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppEspaciado.md),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Volver al inicio de sesión'),
-              ),
-            ],
-          ),
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _viewModel ??= AplicacionScope.of(context).crearRegistro();
+  }
+
+  void _actualizarNombre() {
+    if (!_sincronizando && _nombreController.text != vm.nombre) {
+      vm.cambiarNombre(_nombreController.text);
+    }
+  }
+
+  void _actualizarCorreo() {
+    if (!_sincronizando && _correoController.text != vm.correo) {
+      vm.cambiarCorreo(_correoController.text);
+    }
+  }
+
+  void _actualizarConfirmacion() {
+    if (!_sincronizando &&
+        _confirmacionController.text != vm.confirmacionCorreo) {
+      vm.cambiarConfirmacionCorreo(_confirmacionController.text);
+    }
+  }
+
+  void _registrar() {
+    setState(() => _intentoRegistro = true);
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final usuario = vm.registrar();
+    if (usuario == null) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop(usuario);
+    } else {
+      navigator.pushReplacement<void, void>(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/acceso'),
+          builder: (_) => LoginScreen(usuarioCreado: usuario),
+        ),
+      );
+    }
+  }
+
+  void _abrirAccesoSinRuta() {
+    Navigator.of(context).pushReplacement<void, void>(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/acceso'),
+        builder: (_) => const LoginScreen(),
+      ),
     );
   }
+
+  Future<void> _volver() async {
+    if (!await confirmarSalidaFormulario(
+      context,
+      tieneCambios: vm.tieneCambios,
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _salidaAutorizada = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      _abrirAccesoSinRuta();
+    }
+  }
+
+  Future<void> _limpiar() async {
+    if (vm.tieneCambios && !await confirmarLimpieza(context)) return;
+    if (!mounted) return;
+    _sincronizando = true;
+    _nombreController.clear();
+    _correoController.clear();
+    _confirmacionController.clear();
+    vm.limpiar();
+    _sincronizando = false;
+    setState(() {
+      _intentoRegistro = false;
+      _formKey = GlobalKey<FormState>();
+    });
+  }
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _correoController.dispose();
+    _confirmacionController.dispose();
+    _viewModel?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: vm,
+    builder: (context, child) => ProteccionFormulario(
+      tieneCambios: () => vm.tieneCambios,
+      protegerAtras: !_salidaAutorizada,
+      alVolverSinRuta: _abrirAccesoSinRuta,
+      child: PaginaAcceso(
+        titulo: 'Crear cuenta',
+        cabecera: 'Bola Va',
+        mensaje: 'Nos vemos en la pista.',
+        child: widget.contenido ?? _formulario(context),
+      ),
+    ),
+  );
+
+  Widget _formulario(BuildContext context) => Form(
+    key: _formKey,
+    autovalidateMode: _intentoRegistro
+        ? AutovalidateMode.onUserInteraction
+        : AutovalidateMode.disabled,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CampoAcceso(
+          etiqueta: 'Nombre y apellidos',
+          icono: Icons.person_outline,
+          controller: _nombreController,
+          validator: vm.validarNombre,
+          tipoTeclado: TextInputType.name,
+        ),
+        const SizedBox(height: AppEspaciado.md),
+        CampoAcceso(
+          etiqueta: 'Correo electrónico',
+          icono: Icons.mail_outline,
+          controller: _correoController,
+          validator: vm.validarCorreo,
+          tipoTeclado: TextInputType.emailAddress,
+        ),
+        const SizedBox(height: AppEspaciado.md),
+        CampoAcceso(
+          etiqueta: 'Confirmación de correo',
+          icono: Icons.mark_email_read_outlined,
+          controller: _confirmacionController,
+          validator: vm.validarConfirmacion,
+          tipoTeclado: TextInputType.emailAddress,
+          accionTeclado: TextInputAction.done,
+          onFieldSubmitted: (_) => _registrar(),
+        ),
+        const SizedBox(height: AppEspaciado.sm),
+        FormField<bool>(
+          initialValue: vm.condiciones,
+          validator: vm.validarCondiciones,
+          builder: (campo) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Material(
+                type: MaterialType.transparency,
+                child: CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Acepto las condiciones de uso'),
+                  value: vm.condiciones,
+                  onChanged: vm.enviando
+                      ? null
+                      : (valor) {
+                          campo.didChange(valor ?? false);
+                          vm.cambiarCondiciones(valor ?? false);
+                        },
+                ),
+              ),
+              if (campo.errorText != null)
+                Text(
+                  campo.errorText!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppEspaciado.md),
+        if (vm.error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppEspaciado.sm),
+            child: Text(
+              vm.error!,
+              semanticsLabel: 'Error: ${vm.error}',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        FilledButton(
+          onPressed: vm.enviando ? null : _registrar,
+          child: const Text('Crear cuenta'),
+        ),
+        const SizedBox(height: AppEspaciado.sm),
+        OutlinedButton.icon(
+          onPressed: vm.enviando ? null : _limpiar,
+          icon: const Icon(Icons.restart_alt),
+          label: const Text('Limpiar'),
+        ),
+        const SizedBox(height: AppEspaciado.md),
+        TextButton(
+          onPressed: _volver,
+          child: const Text('Volver al inicio de sesión'),
+        ),
+      ],
+    ),
+  );
 }

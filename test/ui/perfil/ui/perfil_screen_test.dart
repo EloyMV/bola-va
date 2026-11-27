@@ -6,6 +6,7 @@ import 'package:proyecto/data/services/datos_demo.dart';
 import 'package:proyecto/main.dart';
 import 'package:proyecto/ui/acceso/ui/login_screen.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
+import 'package:proyecto/ui/core/app_version.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
@@ -38,7 +39,12 @@ void main() {
     expect(find.byType(CheckboxListTile), findsOneWidget);
     expect(find.textContaining('Ejemplo fijo'), findsNothing);
     expect(find.text('Sobre Bola Va'), findsOneWidget);
-    expect(find.text('Versión 1.1.0 · Compilación 2'), findsOneWidget);
+    expect(
+      find.text(
+        'Versión ${AppVersion.nombre} · Compilación ${AppVersion.compilacion}',
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -68,7 +74,17 @@ void main() {
       expect(navigatorKey.currentState!.canPop(), isTrue);
       await pulsar(tester, 'Cerrar sesión');
 
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await pulsar(tester, 'Cancelar');
+      expect(find.byType(PerfilScreen), findsOneWidget);
+      expect(datosPrueba.usuariosRepository.actual!.id, DatosDemo.usuario.id);
+      expect(navigatorKey.currentState!.canPop(), isTrue);
+      await pulsar(tester, 'Cerrar sesión');
+      await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
+      await tester.pumpAndSettle();
+
       expect(find.byType(LoginScreen), findsOneWidget);
+      expect(datosPrueba.usuariosRepository.actual, isNull);
       expect(find.byKey(rutaAnterior, skipOffstage: false), findsNothing);
       expect(find.byType(PerfilScreen, skipOffstage: false), findsNothing);
       expect(find.byType(EspaciosScreen, skipOffstage: false), findsNothing);
@@ -89,8 +105,8 @@ void main() {
     'Las secciones comparten usuario y no acumulan rutas principales',
     (tester) async {
       await pumpApp(tester, const MyApp());
-      final campoCorreo = tester.widget<TextField>(
-        find.byType(TextField).first,
+      final campoCorreo = tester.widget<TextFormField>(
+        find.byType(TextFormField).at(1),
       );
       expect(campoCorreo.controller!.text, DatosDemo.usuario.correo);
 
