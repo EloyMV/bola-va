@@ -18,14 +18,33 @@ class ReservasRepository extends ChangeNotifier {
   final EspaciosRepository espacios;
   final UsuariosRepository usuarios;
   DateTime ahora() => servicio.reloj();
-  List<Reserva> get todas => List.unmodifiable(
-    servicio.obtenerReservas().map(
-      (dto) => dto.toDomain(
-        espacio: espacios.buscar(dto.espacioId)!,
-        usuario: usuarios.actual,
-      ),
-    ),
-  );
+  List<Reserva> get todas {
+    final usuario = usuarios.actual;
+    return List.unmodifiable(
+      servicio
+          .obtenerReservas()
+          .where((dto) => dto.usuarioId == usuario.id)
+          .map(
+            (dto) => dto.toDomain(
+              espacio: espacios.buscar(dto.espacioId)!,
+              usuario: usuario,
+            ),
+          ),
+    );
+  }
+
+  /// Devuelve solo reservas que pertenecen a la cuenta de demostración activa.
+  Reserva? buscarPropia(String id) {
+    final usuario = usuarios.actual;
+    for (final dto in servicio.obtenerReservas()) {
+      if (dto.id != id || dto.usuarioId != usuario.id) continue;
+      final espacio = espacios.buscar(dto.espacioId);
+      if (espacio == null) return null;
+      return dto.toDomain(espacio: espacio, usuario: usuario);
+    }
+    return null;
+  }
+
   List<Reserva> proximas({DateTime? fechaActual}) {
     final ahora = fechaActual ?? this.ahora();
     return todas

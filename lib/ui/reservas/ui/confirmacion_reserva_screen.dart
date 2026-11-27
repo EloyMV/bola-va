@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/reserva.dart';
 import '../../core/formatters/formatos.dart';
+import '../../core/destinos_app.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/dato_etiqueta.dart';
 import '../../core/ui/linea_precio.dart';
 import '../../core/ui/pagina_base.dart';
 import '../../core/ui/seccion_contenido.dart';
+import '../../core/ui/navegacion_principal.dart';
 import 'mis_reservas_screen.dart';
 
 class ConfirmacionReservaScreen extends StatelessWidget {
@@ -24,6 +27,7 @@ class ConfirmacionReservaScreen extends StatelessWidget {
     titulo: 'Reserva confirmada',
     subtitulo: 'Todo listo para tu próxima partida.',
     anchoMaximo: AppEspaciado.anchoFormulario,
+    seccionActual: SeccionPrincipal.reservas,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -97,12 +101,19 @@ class ConfirmacionReservaScreen extends StatelessWidget {
         ),
         const SizedBox(height: AppEspaciado.md),
         FilledButton.icon(
-          onPressed: () => Navigator.of(context).pushAndRemoveUntil<void>(
-            MaterialPageRoute<void>(
-              builder: (_) => MisReservasScreen(fechaActual: fechaActual),
-            ),
-            (_) => false,
-          ),
+          onPressed: () {
+            final router = GoRouter.maybeOf(context);
+            if (router != null) {
+              router.go(DestinosApp.reservas);
+            } else {
+              Navigator.of(context).pushAndRemoveUntil<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => MisReservasScreen(fechaActual: fechaActual),
+                ),
+                (_) => false,
+              );
+            }
+          },
           icon: const Icon(Icons.event_note_outlined),
           label: const Text('Ver mis reservas'),
         ),

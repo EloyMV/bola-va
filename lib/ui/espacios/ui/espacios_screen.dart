@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/aplicacion_scope.dart';
+import '../../core/destinos_app.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/pagina_base.dart';
 import '../../core/ui/navegacion_principal.dart';
@@ -42,14 +44,24 @@ class EspaciosScreen extends StatelessWidget {
                             child: EspacioTarjeta(
                               espacio: espacio,
                               disponible: vm.estaLibre(espacio),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => EspacioDetalleScreen(
-                                    espacio: espacio,
-                                    turnoInicial: vm.turno,
-                                  ),
-                                ),
-                              ),
+                              onTap: () {
+                                final router = GoRouter.maybeOf(context);
+                                if (router != null) {
+                                  router.push(
+                                    DestinosApp.detalleEspacio(espacio.id),
+                                    extra: vm.turno,
+                                  );
+                                } else {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => EspacioDetalleScreen(
+                                        espacio: espacio,
+                                        turnoInicial: vm.turno,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
                             ),
                           ),
                       ],

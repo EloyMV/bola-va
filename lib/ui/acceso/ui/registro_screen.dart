@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/aplicacion_scope.dart';
+import '../../core/destinos_app.dart';
 import '../../core/theme/app_espaciado.dart';
 import 'campo_acceso.dart';
 import 'pagina_acceso.dart';
@@ -33,6 +35,19 @@ class RegistroScreen extends StatelessWidget {
 
     // El diálogo devuelve true solo al elegir volver al login.
     if (!context.mounted || volverAlLogin != true) return;
+    _volverAlAcceso(context);
+  }
+
+  void _volverAlAcceso(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        router.go(DestinosApp.acceso);
+      }
+      return;
+    }
     Navigator.of(context).pop();
   }
 
@@ -94,7 +109,7 @@ class RegistroScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppEspaciado.md),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => _volverAlAcceso(context),
                 child: const Text('Volver al inicio de sesión'),
               ),
             ],

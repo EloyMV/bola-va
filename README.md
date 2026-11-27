@@ -122,6 +122,36 @@ Widget ejemploAcceso() {
 
 Los campos ya usan los bordes, colores y textos del tema.
 
+## Rutas y navegación
+
+La aplicación centraliza sus destinos con `go_router` y `MaterialApp.router`.
+`/acceso` y `/registro` son públicos; Espacios y su detalle también se pueden
+consultar sin sesión. Reservar, Mis reservas y Perfil requieren la sesión local
+de la cuenta fija de demostración. Al intentar abrir una ruta protegida sin
+sesión, el acceso conserva el destino y lo abre después de pulsar Entrar.
+
+Las secciones Espacios, Mis reservas y Perfil usan `StatefulShellRoute` para
+conservar su estado al cambiar de una a otra. Los identificadores de espacios y
+reservas se leen de la ruta y se buscan en los repositorios en memoria. Una
+reserva inexistente o ajena muestra el mismo estado «Reserva no disponible».
+Las direcciones desconocidas tienen su propia pantalla y un botón para volver a
+Espacios.
+
+Para iniciar la aplicación directamente en una ruta durante el desarrollo:
+
+```sh
+flutter run --dart-define=RUTA_INICIAL=/espacios
+flutter run --dart-define=RUTA_INICIAL=/espacios/central
+flutter run --dart-define=RUTA_INICIAL=/espacios/central/reservar
+flutter run --dart-define=RUTA_INICIAL=/reservas
+flutter run --dart-define=RUTA_INICIAL=/perfil
+```
+
+Los destinos protegidos llevan primero al acceso si no hay sesión. La ruta de
+revisión `/espacios/:id/reservar/revision` está registrada; hasta que la Parte 2
+genere un borrador, una apertura directa vuelve al formulario de ese espacio.
+Todo el estado de sesión y los datos siguen siendo temporales y de demostración.
+
 ## Login
 
 Al arrancar se muestra `LoginScreen`. Los campos están rellenados con
@@ -142,17 +172,14 @@ Los componentes específicos están en `lib/ui/acceso/ui/`:
 esta demostración no hace falta guardar ni validar lo escrito. `Form` agrupa
 los campos para poder ampliar el formulario más adelante.
 
-Registrarse abre el registro con `Navigator.push` y
-`MaterialPageRoute`. La flecha superior permite regresar al login conservando
-lo escrito.
+Registrarse abre `/registro` con `go_router`. Al volver al acceso se conserva
+el formulario que ya estaba abierto.
 
-Entrar abre el catálogo de pistas. Cerrar sesión está dentro de Perfil y
-vuelve a un login nuevo. Ambos cambios utilizan
-`pushAndRemoveUntil` con una condición que siempre devuelve `false`: se retiran
-todas las pantallas anteriores, para que Atrás no vuelva al acceso tras entrar
-ni a la sesión después de cerrarla. El nombre y correo de la cuenta se obtienen
-de `DatosDemo.usuario`. Perfil utiliza la función `cerrarSesion`,
-definida en `lib/ui/acceso/ui/cerrar_sesion.dart`.
+Entrar inicia la sesión temporal de la cuenta de demostración y abre el destino
+pendiente o `/espacios`. Cerrar sesión limpia esa sesión y sus destinos privados
+antes de volver a `/acceso`. El nombre y correo de la cuenta se obtienen de
+`DatosDemo.usuario`. Perfil utiliza la función `cerrarSesion`, definida en
+`lib/ui/acceso/ui/cerrar_sesion.dart`.
 
 Referencias del curso: [TextFormField](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/controles-de-entrada/texto-y-edicion/),
 [Navigator](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/navegacion/entre-pantallas/)
@@ -232,11 +259,10 @@ desplazamiento, reservando su espacio para que no tape el contenido. Los
 botones usan el tema claro u oscuro, identifican la sección seleccionada y
 admiten texto ampliado. Referencia: [bottomNavigationBar de Scaffold](https://api.flutter.dev/flutter/material/Scaffold/bottomNavigationBar.html).
 
-Al elegir una sección se utiliza `pushAndRemoveUntil` para no conservar
-detalles o formularios anteriores. Los detalles y el formulario siguen
-abriéndose con `push` para poder regresar mediante Atrás. Cerrar sesión utiliza `pushAndRemoveUntil`
-con una condición siempre falsa; elimina todas las rutas anteriores, incluso
-si existía alguna debajo del perfil. Atrás deja de poder abrir esa sesión.
+Al cambiar entre secciones, `StatefulShellRoute.indexedStack` mantiene la pila y
+la posición de cada una. Los detalles de espacios y el formulario se abren como
+rutas secundarias. Al cerrar sesión se retiran las pantallas privadas; Atrás no
+permite volver a ellas.
 
 El perfil se organiza en dos columnas en escritorio y una en móvil o con texto
 grande, usando `LayoutBuilder` y `MediaQuery`, dentro del desplazamiento de

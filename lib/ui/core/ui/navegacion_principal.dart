@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../espacios/ui/espacios_screen.dart';
+import '../destinos_app.dart';
 import '../../perfil/ui/perfil_screen.dart';
 import '../../reservas/ui/mis_reservas_screen.dart';
 import '../theme/app_bordes.dart';
@@ -8,8 +10,28 @@ import '../theme/app_espaciado.dart';
 
 enum SeccionPrincipal { espacios, reservas, perfil }
 
-/// Abre una sección principal y retira detalles o formularios anteriores.
+/// Cambia de sección y conserva su pila de pantallas.
 void abrirSeccionPrincipal(BuildContext context, SeccionPrincipal seccion) {
+  final navegacion = NavegacionAplicacion.maybeOf(context);
+  if (navegacion != null) {
+    navegacion.shell.goBranch(switch (seccion) {
+      SeccionPrincipal.espacios => 0,
+      SeccionPrincipal.reservas => 1,
+      SeccionPrincipal.perfil => 2,
+    });
+    return;
+  }
+
+  final router = GoRouter.maybeOf(context);
+  if (router != null) {
+    router.go(switch (seccion) {
+      SeccionPrincipal.espacios => DestinosApp.espacios,
+      SeccionPrincipal.reservas => DestinosApp.reservas,
+      SeccionPrincipal.perfil => DestinosApp.perfil,
+    });
+    return;
+  }
+
   final destino = switch (seccion) {
     SeccionPrincipal.espacios => const EspaciosScreen(),
     SeccionPrincipal.reservas => const MisReservasScreen(),

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/aplicacion_scope.dart';
+import '../../core/destinos_app.dart';
 import '../../core/theme/app_espaciado.dart';
+import '../../../data/services/datos_demo.dart';
 import '../../espacios/ui/espacios_screen.dart';
 import 'boton_acceso_social.dart';
 import 'campo_acceso.dart';
@@ -15,20 +18,27 @@ class LoginScreen extends StatelessWidget {
   final Widget? contenido;
 
   void _entrar(BuildContext context) {
-    final navigator = Navigator.of(context);
+    final dependencias = AplicacionScope.maybeOf(context);
+    final usuario =
+        dependencias?.usuariosRepository.actual ?? DatosDemo.usuario;
+    dependencias?.sesion.iniciar(usuario);
 
-    // Las tres formas de acceso abren el mismo usuario ficticio.
+    if (GoRouter.maybeOf(context) != null) return;
+    final navigator = Navigator.of(context);
     navigator.pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(
-        builder: (_) => EspaciosScreen(
-          nombreUsuario: AplicacionScope.of(context).perfil.usuario.nombre,
-        ),
+        builder: (_) => EspaciosScreen(nombreUsuario: usuario.nombre),
       ),
       (route) => false,
     );
   }
 
   void _abrirRegistro(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push(DestinosApp.registro);
+      return;
+    }
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const RegistroScreen()),
     );

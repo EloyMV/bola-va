@@ -10,6 +10,9 @@ class AplicacionScope extends StatefulWidget {
   static AppDependencias of(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<_DependenciasHeredadas>()!
       .dependencias;
+  static AppDependencias? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_DependenciasHeredadas>()
+      ?.dependencias;
   @override
   State<AplicacionScope> createState() => _AplicacionScopeState();
 }

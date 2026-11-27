@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/espacio.dart';
 import '../../../domain/models/franja_disponibilidad.dart';
 import '../../core/aplicacion_scope.dart';
+import '../../core/destinos_app.dart';
 import '../../core/formatters/formatos.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/theme/app_preferencias.dart';
@@ -11,6 +13,7 @@ import '../../core/ui/estado_vacio.dart';
 import '../../core/ui/seccion_contenido.dart';
 import '../../core/ui/selector_disponibilidad.dart';
 import '../../core/ui/linea_precio.dart';
+import '../../core/ui/navegacion_principal.dart';
 import '../view_models/nueva_reserva_view_model.dart';
 import 'confirmacion_reserva_screen.dart';
 export 'confirmacion_reserva_screen.dart';
@@ -71,6 +74,8 @@ class _NuevaReservaState extends State<NuevaReservaScreen> {
       builder: (context, child) => PaginaBase(
         titulo: 'Nueva reserva',
         subtitulo: vm!.espacio.nombre,
+        seccionActual: SeccionPrincipal.espacios,
+        mostrarAtras: true,
         anchoMaximo: AppEspaciado.anchoFormulario,
         child:
             widget.contenido ??
@@ -244,14 +249,19 @@ class _NuevaReservaState extends State<NuevaReservaScreen> {
                       : () {
                           final reserva = vm!.confirmar();
                           if (reserva != null) {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute<void>(
-                                builder: (_) => ConfirmacionReservaScreen(
-                                  reserva: reserva,
-                                  fechaActual: widget.fechaActual,
+                            final router = GoRouter.maybeOf(context);
+                            if (router != null) {
+                              router.go(DestinosApp.detalleReserva(reserva.id));
+                            } else {
+                              Navigator.of(context).pushReplacement(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ConfirmacionReservaScreen(
+                                    reserva: reserva,
+                                    fechaActual: widget.fechaActual,
+                                  ),
                                 ),
-                              ),
-                            );
+                              );
+                            }
                           }
                         },
                   child: const Text('Confirmar reserva'),

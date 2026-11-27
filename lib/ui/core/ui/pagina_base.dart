@@ -15,6 +15,7 @@ class PaginaBase extends StatelessWidget {
     this.acciones,
     this.fondo,
     this.seccionActual,
+    this.mostrarAtras = false,
     this.desplazar = true,
     this.pestanas,
   });
@@ -27,6 +28,7 @@ class PaginaBase extends StatelessWidget {
   final List<Widget>? acciones;
   final Widget? fondo;
   final SeccionPrincipal? seccionActual;
+  final bool mostrarAtras;
   final bool desplazar;
   final PreferredSizeWidget? pestanas;
 
@@ -36,7 +38,7 @@ class PaginaBase extends StatelessWidget {
       backgroundColor: fondo == null ? null : Colors.transparent,
       appBar: AppBar(
         bottom: pestanas,
-        automaticallyImplyLeading: seccionActual == null,
+        automaticallyImplyLeading: seccionActual == null || mostrarAtras,
         toolbarHeight:
             (MediaQuery.textScalerOf(context).scale(18) + AppEspaciado.lg)
                 .clamp(kToolbarHeight, 112),

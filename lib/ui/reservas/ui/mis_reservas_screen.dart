@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/aplicacion_scope.dart';
+import '../../core/destinos_app.dart';
 import '../view_models/mis_reservas_view_model.dart';
 import '../../../domain/models/reserva.dart';
 import '../../core/formatters/formatos.dart';
@@ -87,7 +89,14 @@ class _MisReservasState extends State<MisReservasScreen> {
     hora: 'De ${formatearHora(reserva.inicio)} a ${formatearHora(reserva.fin)}',
     estado: reserva.estado,
     precioTotal: '${formatearPrecio(reserva.totalCentimos)} €',
-    onDetails: () => _mostrarDetalles(context, reserva),
+    onDetails: () {
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        router.push(DestinosApp.detalleReserva(reserva.id));
+      } else {
+        _mostrarDetalles(context, reserva);
+      }
+    },
     onCancel: () => _confirmarCancelacion(context, reserva),
   );
 

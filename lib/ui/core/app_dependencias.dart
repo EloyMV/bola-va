@@ -6,6 +6,7 @@ import '../../data/repositories/disponibilidad_repository.dart';
 import '../../data/repositories/comentarios_repository.dart';
 import '../../domain/models/espacio.dart';
 import '../../domain/models/franja_disponibilidad.dart';
+import 'sesion_usuario.dart';
 import '../espacios/view_models/espacios_view_model.dart';
 import '../espacios/view_models/detalle_espacio_view_model.dart';
 import '../espacios/view_models/opiniones_view_model.dart';
@@ -45,6 +46,7 @@ class AppDependencias {
   late final ReservasRepository reservasRepository;
   late final DisponibilidadRepository disponibilidadRepository;
   late final ComentariosRepository comentariosRepository;
+  final SesionUsuario sesion = SesionUsuario();
   late final EspaciosViewModel espacios;
   late final MisReservasViewModel reservas;
   late final PerfilViewModel perfil;
@@ -84,6 +86,7 @@ class AppDependencias {
     perfil.dispose();
     reservasRepository.dispose();
     comentariosRepository.dispose();
+    sesion.dispose();
     servicio.dispose();
   }
 }
