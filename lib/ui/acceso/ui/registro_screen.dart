@@ -21,8 +21,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
   RegistroViewModel? _viewModel;
   GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
+  final _nombreUsuarioController = TextEditingController();
   final _correoController = TextEditingController();
-  final _confirmacionController = TextEditingController();
+  final _contrasenaController = TextEditingController();
   bool _sincronizando = false;
   bool _intentoRegistro = false;
   bool _salidaAutorizada = false;
@@ -33,8 +34,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
   void initState() {
     super.initState();
     _nombreController.addListener(_actualizarNombre);
+    _nombreUsuarioController.addListener(_actualizarNombreUsuario);
     _correoController.addListener(_actualizarCorreo);
-    _confirmacionController.addListener(_actualizarConfirmacion);
+    _contrasenaController.addListener(_actualizarContrasena);
   }
 
   @override
@@ -49,16 +51,21 @@ class _RegistroScreenState extends State<RegistroScreen> {
     }
   }
 
+  void _actualizarNombreUsuario() {
+    if (!_sincronizando && _nombreUsuarioController.text != vm.nombreUsuario) {
+      vm.cambiarNombreUsuario(_nombreUsuarioController.text);
+    }
+  }
+
   void _actualizarCorreo() {
     if (!_sincronizando && _correoController.text != vm.correo) {
       vm.cambiarCorreo(_correoController.text);
     }
   }
 
-  void _actualizarConfirmacion() {
-    if (!_sincronizando &&
-        _confirmacionController.text != vm.confirmacionCorreo) {
-      vm.cambiarConfirmacionCorreo(_confirmacionController.text);
+  void _actualizarContrasena() {
+    if (!_sincronizando && _contrasenaController.text != vm.contrasena) {
+      vm.cambiarContrasena(_contrasenaController.text);
     }
   }
 
@@ -112,8 +119,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
     if (!mounted) return;
     _sincronizando = true;
     _nombreController.clear();
+    _nombreUsuarioController.clear();
     _correoController.clear();
-    _confirmacionController.clear();
+    _contrasenaController.clear();
     vm.limpiar();
     _sincronizando = false;
     setState(() {
@@ -125,8 +133,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
   @override
   void dispose() {
     _nombreController.dispose();
+    _nombreUsuarioController.dispose();
     _correoController.dispose();
-    _confirmacionController.dispose();
+    _contrasenaController.dispose();
     _viewModel?.dispose();
     super.dispose();
   }
@@ -164,6 +173,23 @@ class _RegistroScreenState extends State<RegistroScreen> {
         ),
         const SizedBox(height: AppEspaciado.md),
         CampoAcceso(
+          etiqueta: 'Nombre de usuario',
+          icono: Icons.alternate_email,
+          controller: _nombreUsuarioController,
+          validator: vm.validarNombreUsuario,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          ayuda: vm.nombreUsuarioDisponible
+              ? 'Nombre de usuario disponible'
+              : 'De 3 a 20 letras, números, puntos o guiones bajos',
+          iconoFinal: vm.nombreUsuarioDisponible
+              ? Icon(
+                  Icons.check_circle_outline,
+                  color: Theme.of(context).colorScheme.primary,
+                )
+              : null,
+        ),
+        const SizedBox(height: AppEspaciado.md),
+        CampoAcceso(
           etiqueta: 'Correo electrónico',
           icono: Icons.mail_outline,
           controller: _correoController,
@@ -172,11 +198,12 @@ class _RegistroScreenState extends State<RegistroScreen> {
         ),
         const SizedBox(height: AppEspaciado.md),
         CampoAcceso(
-          etiqueta: 'Confirmación de correo',
-          icono: Icons.mark_email_read_outlined,
-          controller: _confirmacionController,
-          validator: vm.validarConfirmacion,
-          tipoTeclado: TextInputType.emailAddress,
+          etiqueta: 'Contraseña',
+          icono: Icons.lock_outline,
+          controller: _contrasenaController,
+          validator: vm.validarContrasena,
+          esContrasena: true,
+          ayuda: 'Al menos 6 caracteres',
           accionTeclado: TextInputAction.done,
           onFieldSubmitted: (_) => _registrar(),
         ),

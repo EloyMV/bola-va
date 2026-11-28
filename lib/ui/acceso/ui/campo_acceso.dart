@@ -13,6 +13,9 @@ class CampoAcceso extends StatelessWidget {
     this.validator,
     this.onFieldSubmitted,
     this.accionTeclado = TextInputAction.next,
+    this.ayuda,
+    this.iconoFinal,
+    this.autovalidateMode = AutovalidateMode.disabled,
   });
 
   final String etiqueta;
@@ -24,6 +27,9 @@ class CampoAcceso extends StatelessWidget {
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onFieldSubmitted;
   final TextInputAction accionTeclado;
+  final String? ayuda;
+  final Widget? iconoFinal;
+  final AutovalidateMode autovalidateMode;
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +37,14 @@ class CampoAcceso extends StatelessWidget {
       initialValue: controller == null ? valorInicial : null,
       controller: controller,
       validator: validator,
+      autovalidateMode: autovalidateMode,
       onFieldSubmitted: onFieldSubmitted,
       decoration: InputDecoration(
         labelText: etiqueta,
         prefixIcon: Icon(icono, size: 20),
+        suffixIcon: iconoFinal,
+        helperText: ayuda,
+        helperMaxLines: 3,
         errorMaxLines: 3,
       ),
       style: Theme.of(context).textTheme.bodyMedium

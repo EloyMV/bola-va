@@ -105,16 +105,20 @@ void main() {
     'Las secciones comparten usuario y no acumulan rutas principales',
     (tester) async {
       await pumpApp(tester, const MyApp());
-      final campoCorreo = tester.widget<TextFormField>(
-        find.byType(TextFormField).at(1),
+      final campoIdentificador = tester.widget<TextFormField>(
+        find.byType(TextFormField).first,
       );
-      expect(campoCorreo.controller!.text, DatosDemo.usuario.correo);
+      expect(
+        campoIdentificador.controller!.text,
+        DatosDemo.usuario.nombreUsuario,
+      );
 
       await pulsar(tester, 'Entrar');
       expect(find.textContaining(DatosDemo.usuario.nombre), findsOneWidget);
       await pulsar(tester, 'Perfil');
       expect(find.text(DatosDemo.usuario.nombre), findsOneWidget);
       expect(find.text(DatosDemo.usuario.correo), findsOneWidget);
+      expect(find.text('@${DatosDemo.usuario.nombreUsuario}'), findsOneWidget);
 
       for (final destino in [
         'Mis reservas',

@@ -60,8 +60,9 @@ void main() {
       await pulsar(tester, find.text('Registrarse'));
       expect(find.byType(RegistroScreen), findsOneWidget);
       await escribir(tester, 'Nombre y apellidos', 'Eva Pons');
+      await escribir(tester, 'Nombre de usuario', 'eva.pons');
       await escribir(tester, 'Correo electrónico', ' eva@bolava.es ');
-      await escribir(tester, 'Confirmación de correo', 'EVA@BOLAVA.ES');
+      await escribir(tester, 'Contraseña', 'partida123');
       await pulsar(
         tester,
         find.widgetWithText(CheckboxListTile, 'Acepto las condiciones de uso'),
@@ -74,6 +75,7 @@ void main() {
       );
       expect(datosPrueba.sesion.iniciada, isFalse);
       expect(datosPrueba.sesion.destinoPendiente, '/espacios/central/reservar');
+      await escribir(tester, 'Contraseña', 'partida123');
       await pulsar(tester, find.widgetWithText(FilledButton, 'Entrar'));
       expect(find.byType(NuevaReservaScreen), findsOneWidget);
       expect(datosPrueba.sesion.usuario!.nombre, 'Eva Pons');
@@ -126,6 +128,7 @@ void main() {
       await pulsar(tester, find.text('Perfil'));
       expect(find.byType(PerfilScreen), findsOneWidget);
       expect(find.text('Eva Pons'), findsOneWidget);
+      expect(find.text('@eva.pons'), findsOneWidget);
       expect(find.text('eva@bolava.es'), findsOneWidget);
       await pulsar(
         tester,

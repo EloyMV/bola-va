@@ -24,8 +24,9 @@ void configurarVista(WidgetTester tester, Size tamano) {
 
 Future<void> crearCuenta(WidgetTester tester, String correo) async {
   await tester.enterText(find.byType(TextFormField).at(0), 'Lucía Vidal');
-  await tester.enterText(find.byType(TextFormField).at(1), correo);
+  await tester.enterText(find.byType(TextFormField).at(1), 'lucia.vidal');
   await tester.enterText(find.byType(TextFormField).at(2), correo);
+  await tester.enterText(find.byType(TextFormField).at(3), 'clave1234');
   await tester.ensureVisible(find.byType(CheckboxListTile));
   await tester.tap(find.byType(CheckboxListTile));
   await tester.pumpAndSettle();
@@ -53,6 +54,7 @@ void main() {
     );
     expect(find.byType(BackButton), findsNothing);
     expect(datosPrueba.sesion.iniciada, isFalse);
+    await tester.enterText(find.byType(TextFormField).at(1), 'clave1234');
     await pulsar(tester, 'Entrar');
     expect(find.byType(EspaciosScreen), findsOneWidget);
     expect(datosPrueba.sesion.usuario!.nombre, 'Lucía Vidal');

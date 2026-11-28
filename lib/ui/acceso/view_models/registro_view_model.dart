@@ -10,41 +10,50 @@ class RegistroViewModel extends ChangeNotifier {
 
   final UsuariosRepository _usuarios;
   String _nombre = '';
+  String _nombreUsuario = '';
   String _correo = '';
-  String _confirmacionCorreo = '';
+  String _contrasena = '';
   bool _condiciones = false;
   bool _enviando = false;
   Usuario? _creado;
   String? _error;
 
   String get nombre => _nombre;
+  String get nombreUsuario => _nombreUsuario;
   String get correo => _correo;
-  String get confirmacionCorreo => _confirmacionCorreo;
+  String get contrasena => _contrasena;
+  bool get nombreUsuarioDisponible =>
+      _nombreUsuario.trim().isNotEmpty &&
+      validarNombreUsuario(_nombreUsuario) == null;
   bool get condiciones => _condiciones;
   bool get enviando => _enviando || _creado != null;
   String? get error => _error;
   bool get tieneCambios =>
       _creado == null &&
       (_nombre.isNotEmpty ||
+          _nombreUsuario.isNotEmpty ||
           _correo.isNotEmpty ||
-          _confirmacionCorreo.isNotEmpty ||
+          _contrasena.isNotEmpty ||
           _condiciones);
 
   String? validarNombre(String? valor) => ReglasAcceso.validarNombre(valor);
+  String? validarNombreUsuario(String? valor) {
+    final formato = ReglasAcceso.validarNombreUsuario(valor);
+    if (formato != null) return formato;
+    return _usuarios.nombreUsuarioRegistrado(valor!)
+        ? 'Este nombre de usuario ya está registrado'
+        : null;
+  }
+
+  String? validarContrasena(String? valor) =>
+      ReglasAcceso.validarContrasena(valor);
+
   String? validarCorreo(String? valor) {
     final formato = ReglasAcceso.validarCorreo(valor);
     if (formato != null) return formato;
     return _usuarios.correoRegistrado(ReglasAcceso.normalizarCorreo(valor!))
         ? 'Este correo ya está registrado'
         : null;
-  }
-
-  String? validarConfirmacion(String? valor) {
-    if ((valor ?? '').trim().isEmpty) return 'Confirma el correo electrónico';
-    return ReglasAcceso.normalizarCorreo(valor!) ==
-            ReglasAcceso.normalizarCorreo(_correo)
-        ? null
-        : 'Los correos no coinciden';
   }
 
   String? validarCondiciones(bool? valor) => valor == true
@@ -66,8 +75,13 @@ class RegistroViewModel extends ChangeNotifier {
     _avisar();
   }
 
-  void cambiarConfirmacionCorreo(String valor) {
-    _confirmacionCorreo = valor;
+  void cambiarNombreUsuario(String valor) {
+    _nombreUsuario = valor;
+    _avisar();
+  }
+
+  void cambiarContrasena(String valor) {
+    _contrasena = valor;
     _avisar();
   }
 
@@ -79,8 +93,9 @@ class RegistroViewModel extends ChangeNotifier {
   Usuario? registrar() {
     if (enviando ||
         validarNombre(_nombre) != null ||
+        validarNombreUsuario(_nombreUsuario) != null ||
         validarCorreo(_correo) != null ||
-        validarConfirmacion(_confirmacionCorreo) != null ||
+        validarContrasena(_contrasena) != null ||
         validarCondiciones(_condiciones) != null) {
       return null;
     }
@@ -88,11 +103,16 @@ class RegistroViewModel extends ChangeNotifier {
     notifyListeners();
     final usuario = _usuarios.registrar(
       nombre: _nombre.trim(),
+      nombreUsuario: ReglasAcceso.normalizarNombreUsuario(_nombreUsuario),
       correo: ReglasAcceso.normalizarCorreo(_correo),
+      contrasena: _contrasena,
     );
     _enviando = false;
     if (usuario == null) {
-      _error = 'Este correo ya está registrado';
+      _error =
+          validarNombreUsuario(_nombreUsuario) ??
+          validarCorreo(_correo) ??
+          'No se ha podido crear la cuenta. Revisa los datos';
     } else {
       _creado = usuario;
       _error = null;
@@ -103,8 +123,9 @@ class RegistroViewModel extends ChangeNotifier {
 
   void limpiar() {
     _nombre = '';
+    _nombreUsuario = '';
     _correo = '';
-    _confirmacionCorreo = '';
+    _contrasena = '';
     _condiciones = false;
     _enviando = false;
     _creado = null;

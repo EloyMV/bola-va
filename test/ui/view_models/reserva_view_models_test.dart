@@ -182,7 +182,9 @@ void main() {
       expect(vm.continuar(), isTrue);
       final nueva = app.usuariosRepository.registrar(
         nombre: 'Otra Persona',
+        nombreUsuario: 'otra_persona',
         correo: 'otra@correo.es',
+        contrasena: 'padel5678',
       )!;
       app.usuariosRepository.iniciarSesion(nueva);
       expect(vm.confirmar(), isNull);

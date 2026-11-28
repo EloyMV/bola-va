@@ -44,9 +44,43 @@ class UsuariosRepository extends ChangeNotifier {
         ReglasAcceso.normalizarCorreo(correo),
   );
 
-  Usuario? registrar({required String nombre, required String correo}) {
+  bool nombreUsuarioRegistrado(String nombreUsuario) => todos.any(
+    (usuario) =>
+        ReglasAcceso.normalizarNombreUsuario(usuario.nombreUsuario) ==
+        ReglasAcceso.normalizarNombreUsuario(nombreUsuario),
+  );
+
+  Usuario? buscarPorIdentificador(String identificador) {
+    final valor = identificador.trim().toLowerCase();
+    for (final usuario in todos) {
+      if (ReglasAcceso.normalizarNombreUsuario(usuario.nombreUsuario) ==
+              valor ||
+          ReglasAcceso.normalizarCorreo(usuario.correo) == valor) {
+        return usuario;
+      }
+    }
+    return null;
+  }
+
+  Usuario? autenticar(String identificador, String contrasena) {
+    final usuario = buscarPorIdentificador(identificador);
+    return usuario != null &&
+            servicio.comprobarContrasena(usuario.id, contrasena)
+        ? usuario
+        : null;
+  }
+
+  Usuario? registrar({
+    required String nombre,
+    required String nombreUsuario,
+    required String correo,
+    required String contrasena,
+  }) {
     if (ReglasAcceso.validarNombre(nombre) != null ||
+        ReglasAcceso.validarNombreUsuario(nombreUsuario) != null ||
         ReglasAcceso.validarCorreo(correo) != null ||
+        ReglasAcceso.validarContrasena(contrasena) != null ||
+        nombreUsuarioRegistrado(nombreUsuario) ||
         correoRegistrado(correo)) {
       return null;
     }
@@ -54,6 +88,7 @@ class UsuariosRepository extends ChangeNotifier {
     final palabras = nombreLimpio.split(RegExp(r'\s+'));
     final usuario = Usuario(
       id: servicio.siguienteUsuarioId(),
+      nombreUsuario: ReglasAcceso.normalizarNombreUsuario(nombreUsuario),
       nombre: nombreLimpio,
       correo: ReglasAcceso.normalizarCorreo(correo),
       iniciales: palabras
@@ -62,13 +97,17 @@ class UsuariosRepository extends ChangeNotifier {
           .join()
           .toUpperCase(),
     );
-    servicio.guardarUsuario(UsuarioDto.fromDomain(usuario));
+    servicio.guardarUsuario(
+      UsuarioDto.fromDomain(usuario),
+      contrasena: contrasena,
+    );
     return usuario;
   }
 
   bool iniciarSesion(Usuario usuario) {
     final registrado = buscarPorId(usuario.id);
     if (registrado == null ||
+        registrado.nombreUsuario != usuario.nombreUsuario ||
         registrado.correo != usuario.correo ||
         registrado.nombre != usuario.nombre) {
       return false;

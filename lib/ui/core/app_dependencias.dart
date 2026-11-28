@@ -1,4 +1,5 @@
 import '../../data/services/datos_simulados_service.dart';
+import '../../data/services/datos_demo.dart';
 import '../../data/repositories/espacios_repository.dart';
 import '../../data/repositories/usuarios_repository.dart';
 import '../../data/repositories/reservas_repository.dart';
@@ -55,19 +56,15 @@ class AppDependencias {
   late final MisReservasViewModel reservas;
   late final PerfilViewModel perfil;
   LoginViewModel crearLogin({
-    String nombreInicial = '',
-    String correoInicial = '',
+    String? identificadorInicial,
+    String? contrasenaInicial,
   }) {
-    final precargar = nombreInicial.isEmpty && correoInicial.isEmpty;
     return LoginViewModel(
       usuariosRepository,
       sesion,
-      nombreInicial: precargar
-          ? usuariosRepository.inicial.nombre
-          : nombreInicial,
-      correoInicial: precargar
-          ? usuariosRepository.inicial.correo
-          : correoInicial,
+      identificadorInicial:
+          identificadorInicial ?? usuariosRepository.inicial.nombreUsuario,
+      contrasenaInicial: contrasenaInicial ?? DatosDemo.contrasenaInicial,
     );
   }
 

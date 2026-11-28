@@ -38,6 +38,11 @@ class TarjetaUsuario extends StatelessWidget {
             ),
             const SizedBox(height: AppEspaciado.xs),
             Text(
+              '@${usuario.nombreUsuario}',
+              style: texto.bodyLarge?.copyWith(color: colores.onPrimary),
+            ),
+            const SizedBox(height: AppEspaciado.xs),
+            Text(
               usuario.correo,
               style: texto.bodyLarge?.copyWith(color: colores.onPrimary),
             ),

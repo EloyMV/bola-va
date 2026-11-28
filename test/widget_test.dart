@@ -38,20 +38,19 @@ void usarMovilPequeno(WidgetTester tester) {
 
 void main() {
   setUp(prepararDatos);
-  testWidgets('La aplicación abre el acceso con nombre y correo', (
-    tester,
-  ) async {
-    await pumpApp(tester, const MyApp());
-    expect(find.text('Bola Va'), findsOneWidget);
-    expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Correo electrónico'), findsOneWidget);
-    expect(find.text('Nombre'), findsOneWidget);
-    expect(find.text('Contraseña'), findsNothing);
-    final correo = tester.widget<TextField>(find.byType(TextField).at(1));
-    expect(correo.keyboardType, TextInputType.emailAddress);
-    expect(correo.obscureText, isFalse);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'La aplicación abre el acceso con usuario o correo y contraseña oculta',
+    (tester) async {
+      await pumpApp(tester, const MyApp());
+      expect(find.text('Bola Va'), findsOneWidget);
+      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(find.text('Usuario o correo'), findsOneWidget);
+      expect(find.text('Contraseña'), findsOneWidget);
+      final clave = tester.widget<TextField>(find.byType(TextField).at(1));
+      expect(clave.obscureText, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('El último espacio es accesible y abre su detalle', (
     tester,

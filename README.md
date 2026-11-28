@@ -106,13 +106,13 @@ Widget ejemploAcceso() {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const TextField(
-          decoration: InputDecoration(labelText: 'Correo electrónico'),
+          decoration: InputDecoration(labelText: 'Usuario o correo'),
           keyboardType: TextInputType.emailAddress,
         ),
         const SizedBox(height: AppEspaciado.md),
         const TextField(
-          decoration: InputDecoration(labelText: 'Nombre'),
-          keyboardType: TextInputType.name,
+          decoration: InputDecoration(labelText: 'Contraseña'),
+          obscureText: true,
         ),
       ],
     ),
@@ -124,19 +124,22 @@ Los campos ya usan los bordes, colores y textos del tema.
 
 ## Login
 
-`LoginScreen` solicita nombre y correo, ambos obligatorios. Precarga los datos
-de Álex para facilitar la primera entrada. También se puede acceder con Marta
+`LoginScreen` solicita **Usuario o correo** y **Contraseña**. Se puede entrar
+con cualquiera de los dos identificadores de la cuenta. Precarga los datos
+de Álex para facilitar la primera entrada; también se puede acceder con Marta
 o con cualquier cuenta creada durante la ejecución:
 
-| Nombre | Correo |
-| --- | --- |
-| Álex García | alex.garcia@bolava.es |
-| Marta Soler | marta.soler@bolava.es |
+| Nombre | Usuario | Correo | Contraseña inicial |
+| --- | --- | --- | --- |
+| Álex García | alex | alex.garcia@bolava.es | padel1234 |
+| Marta Soler | marta | marta.soler@bolava.es | padel1234 |
 
-`LoginViewModel` valida y consulta `UsuariosRepository`: el nombre y el correo
-deben corresponder a la misma ficha. Se eliminan espacios exteriores y se
-comparan los correos sin distinguir mayúsculas. Un fallo conserva lo escrito
-y muestra «Los datos de acceso no son correctos». No se usan contraseñas.
+`LoginViewModel` valida y consulta `UsuariosRepository`: el identificador y la
+contraseña deben corresponder a la misma ficha. Se eliminan espacios exteriores
+del identificador y se comparan usuarios y correos sin distinguir mayúsculas.
+La contraseña se comprueba tal como se escribe, distinguiendo mayúsculas y
+conservando sus espacios. Un fallo conserva lo escrito y muestra
+«Los datos de acceso no son correctos».
 
 `Form` y su `GlobalKey<FormState>` pertenecen a la pantalla. Los controladores
 comunican las ediciones al ViewModel y se liberan en `dispose`. Los errores
@@ -151,15 +154,26 @@ al cerrar la aplicación o confirmar Cerrar sesión.
 
 ## Registro
 
-`RegistroScreen` comienza vacío y solicita nombre, correo, confirmación del
-correo y aceptación de las condiciones. `RegistroViewModel` comprueba formato,
-coincidencia y duplicados, incluidos los usuarios iniciales y las altas nuevas.
-El repositorio aplica el mismo criterio de normalización que el acceso.
+`RegistroScreen` comienza vacío y solicita nombre y apellidos, **nombre de
+usuario**, un solo correo, contraseña y aceptación de las condiciones.
+El nombre de usuario tiene entre 3 y 20 caracteres: letras sin tildes, números,
+puntos o guiones bajos. Al escribir muestra si está disponible o ya ocupado,
+sin esperar a pulsar Crear cuenta. El correo también debe ser único y la
+contraseña requiere al menos 6 caracteres; se muestra oculta.
+
+`RegistroViewModel` comprueba formato y duplicados tanto entre los usuarios
+iniciales como entre las altas nuevas. El repositorio vuelve a comprobarlos al
+crear la cuenta y utiliza el mismo criterio de normalización que el acceso.
 
 Un alta válida crea una sola ficha con identificador propio y vuelve al acceso
-con nombre y correo precargados y el mensaje «Cuenta creada. Ya puedes iniciar
-sesión». No inicia sesión automáticamente. La cuenta existe solo en memoria y
-`Usuario` y su DTO siguen sin contraseñas, confirmación de correo ni condiciones.
+con el nombre de usuario precargado y el mensaje «Cuenta creada. Ya puedes iniciar
+sesión». La contraseña queda vacía para introducirla antes de entrar. No inicia
+sesión automáticamente. Perfil muestra también el nombre de usuario con `@`.
+
+Las cuentas y sus contraseñas existen únicamente en memoria durante esta
+ejecución. El servicio conserva las claves en un mapa privado separado de los
+datos públicos: **Usuario y su DTO no contienen contraseñas**. Al reiniciar se
+restablecen los usuarios iniciales y se pierden las altas nuevas.
 
 ## Entrega 2, parte 2: reserva y borradores
 

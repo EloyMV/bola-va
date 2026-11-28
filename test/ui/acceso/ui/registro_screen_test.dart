@@ -23,13 +23,15 @@ Future<void> abrirRegistro(WidgetTester tester) async {
 Future<void> rellenar(
   WidgetTester tester, {
   String nombre = 'María Pérez',
+  String nombreUsuario = 'maria.perez',
   String correo = 'maria.perez@bolava.es',
-  String confirmacion = 'maria.perez@bolava.es',
+  String contrasena = 'clave1234',
   bool aceptar = true,
 }) async {
   await tester.enterText(find.byType(TextFormField).at(0), nombre);
-  await tester.enterText(find.byType(TextFormField).at(1), correo);
-  await tester.enterText(find.byType(TextFormField).at(2), confirmacion);
+  await tester.enterText(find.byType(TextFormField).at(1), nombreUsuario);
+  await tester.enterText(find.byType(TextFormField).at(2), correo);
+  await tester.enterText(find.byType(TextFormField).at(3), contrasena);
   if (aceptar) {
     final casilla = find.byType(CheckboxListTile);
     await tester.ensureVisible(casilla);
@@ -42,19 +44,24 @@ void main() {
   setUp(() => prepararDatos(iniciarSesion: false));
 
   testWidgets(
-    'Registro empieza vacío con correo, confirmación y condiciones, sin contraseñas',
+    'Registro empieza vacío con usuario único, correo y contraseña oculta',
     (tester) async {
       await abrirRegistro(tester);
       for (final etiqueta in [
         'Nombre y apellidos',
         'Correo electrónico',
-        'Confirmación de correo',
+        'Nombre de usuario',
+        'Contraseña',
         'Acepto las condiciones de uso',
       ]) {
         expect(find.text(etiqueta), findsOneWidget);
       }
-      expect(find.byType(TextFormField), findsNWidgets(3));
-      expect(find.text('Contraseña'), findsNothing);
+      expect(find.byType(TextFormField), findsNWidgets(4));
+      expect(find.text('Confirmación de correo'), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).at(3)).obscureText,
+        isTrue,
+      );
       for (final campo in tester.widgetList<TextField>(
         find.byType(TextField),
       )) {
@@ -76,7 +83,8 @@ void main() {
       tester,
       nombre: '  ',
       correo: 'incorrecto',
-      confirmacion: '',
+      nombreUsuario: '',
+      contrasena: '',
       aceptar: false,
     );
     await pulsar(tester, 'Crear cuenta');
@@ -85,7 +93,7 @@ void main() {
       find.text('Introduce un correo con formato nombre@dominio.ext'),
       findsOneWidget,
     );
-    expect(find.text('Confirma el correo electrónico'), findsOneWidget);
+    expect(find.text('Introduce tu contraseña'), findsOneWidget);
     expect(
       find.text('Debes aceptar las condiciones para crear la cuenta'),
       findsOneWidget,
@@ -96,18 +104,54 @@ void main() {
   });
 
   testWidgets(
-    'Rechaza correos distintos y duplicados ignorando mayúsculas y espacios',
+    'El usuario muestra disponibilidad mientras se escribe sin enviar',
+    (tester) async {
+      await abrirRegistro(tester);
+      final campo = find.byType(TextFormField).at(1);
+      expect(find.text('Nombre de usuario disponible'), findsNothing);
+      expect(find.text('Introduce tu nombre de usuario'), findsNothing);
+      await tester.enterText(campo, ' ALEX ');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Este nombre de usuario ya está registrado'),
+        findsOneWidget,
+      );
+      expect(find.text('Nombre de usuario disponible'), findsNothing);
+      await tester.enterText(campo, 'maria.perez');
+      await tester.pumpAndSettle();
+      expect(find.text('Nombre de usuario disponible'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(
+        find.text('Este nombre de usuario ya está registrado'),
+        findsNothing,
+      );
+      await tester.enterText(campo, 'a');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('El nombre de usuario debe tener entre 3 y 20 caracteres'),
+        findsOneWidget,
+      );
+      expect(find.text('Nombre de usuario disponible'), findsNothing);
+      expect(datosPrueba.sesion.iniciada, isFalse);
+    },
+  );
+
+  testWidgets(
+    'Rechaza usuarios y correos duplicados ignorando mayúsculas y espacios',
     (tester) async {
       await abrirRegistro(tester);
       final correo = datosPrueba.usuariosRepository.inicial.correo;
       await rellenar(
         tester,
         correo: ' ${correo.toUpperCase()} ',
-        confirmacion: 'otro@bolava.es',
+        nombreUsuario: ' ALEX ',
       );
       await pulsar(tester, 'Crear cuenta');
       expect(find.text('Este correo ya está registrado'), findsOneWidget);
-      expect(find.text('Los correos no coinciden'), findsOneWidget);
+      expect(
+        find.text('Este nombre de usuario ya está registrado'),
+        findsOneWidget,
+      );
       expect(find.byType(RegistroScreen), findsOneWidget);
       expect(datosPrueba.sesion.iniciada, isFalse);
     },
@@ -123,7 +167,7 @@ void main() {
         tester,
         nombre: ' María Pérez ',
         correo: ' MARIA.PEREZ@bolava.es ',
-        confirmacion: ' maria.perez@BOLAVA.ES ',
+        nombreUsuario: ' MARIA.PEREZ ',
       );
       await pulsar(tester, 'Crear cuenta');
       expect(find.byType(LoginScreen), findsOneWidget);
@@ -138,10 +182,13 @@ void main() {
       final campos = tester
           .widgetList<TextField>(find.byType(TextField))
           .toList();
-      expect(campos[0].controller!.text, 'María Pérez');
-      expect(campos[1].controller!.text, 'maria.perez@bolava.es');
+      expect(campos[0].controller!.text, 'maria.perez');
+      expect(campos[1].controller!.text, isEmpty);
       // Este caso verifica el alta y el acceso; el retorno protegido se cubre en navegación.
       datosPrueba.sesion.limpiarDestino();
+      await pulsar(tester, 'Entrar');
+      expect(find.text('Introduce tu contraseña'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).at(1), 'clave1234');
       await pulsar(tester, 'Entrar');
       expect(find.byType(EspaciosScreen), findsOneWidget);
       expect(datosPrueba.sesion.usuario!.nombre, 'María Pérez');
@@ -153,11 +200,14 @@ void main() {
     'Limpiar solicita confirmación y restablece campos, condiciones y errores',
     (tester) async {
       await abrirRegistro(tester);
-      await rellenar(tester, confirmacion: 'diferente@bolava.es');
+      await rellenar(tester, nombreUsuario: 'alex');
       await pulsar(tester, 'Crear cuenta');
       await pulsar(tester, 'Limpiar');
       await pulsar(tester, 'Cancelar');
-      expect(find.text('Los correos no coinciden'), findsOneWidget);
+      expect(
+        find.text('Este nombre de usuario ya está registrado'),
+        findsOneWidget,
+      );
       await pulsar(tester, 'Limpiar');
       await pulsar(tester, 'Limpiar');
       expect(find.byType(AlertDialog), findsNothing);
@@ -170,7 +220,11 @@ void main() {
         tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
         isFalse,
       );
-      expect(find.text('Los correos no coinciden'), findsNothing);
+      expect(
+        find.text('Este nombre de usuario ya está registrado'),
+        findsNothing,
+      );
+      expect(find.text('Nombre de usuario disponible'), findsNothing);
       expect(find.text('Introduce tu nombre y apellidos'), findsNothing);
     },
   );
@@ -237,8 +291,8 @@ void main() {
       final campos = tester
           .widgetList<TextField>(find.byType(TextField))
           .toList();
-      expect(campos[0].controller!.text, 'María Pérez');
-      expect(campos[1].controller!.text, 'maria.perez@bolava.es');
+      expect(campos[0].controller!.text, 'maria.perez');
+      expect(campos[1].controller!.text, isEmpty);
       expect(datosPrueba.sesion.iniciada, isFalse);
       expect(datosPrueba.sesion.destinoPendiente, '/reservas');
       expect(tester.takeException(), isNull);
@@ -285,7 +339,7 @@ void main() {
       );
       await pulsar(tester, 'Registrarse');
       await pulsar(tester, 'Crear cuenta');
-      expect(find.text('Confirma el correo electrónico'), findsOneWidget);
+      expect(find.text('Introduce tu contraseña'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await rellenar(tester);
       await pulsar(tester, 'Crear cuenta');

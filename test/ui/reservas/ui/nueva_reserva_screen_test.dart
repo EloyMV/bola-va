@@ -252,7 +252,9 @@ void main() {
       final reservaAjena = datosPrueba.reservasRepository.todas.first;
       final otra = datosPrueba.usuariosRepository.registrar(
         nombre: 'Otra Persona',
+        nombreUsuario: 'otra_persona',
         correo: 'otra@correo.es',
+        contrasena: 'padel5678',
       )!;
       datosPrueba.usuariosRepository.iniciarSesion(otra);
       await pumpApp(

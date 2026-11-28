@@ -23,8 +23,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   LoginViewModel? _viewModel;
   GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final _nombreController = TextEditingController();
-  final _correoController = TextEditingController();
+  final _identificadorController = TextEditingController();
+  final _contrasenaController = TextEditingController();
   bool _sincronizando = false;
   bool _intentoAcceso = false;
 
@@ -33,8 +33,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _nombreController.addListener(_actualizarNombre);
-    _correoController.addListener(_actualizarCorreo);
+    _identificadorController.addListener(_actualizarIdentificador);
+    _contrasenaController.addListener(_actualizarContrasena);
   }
 
   @override
@@ -49,22 +49,22 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _actualizarNombre() {
-    if (!_sincronizando && _nombreController.text != vm.nombre) {
-      vm.cambiarNombre(_nombreController.text);
+  void _actualizarIdentificador() {
+    if (!_sincronizando && _identificadorController.text != vm.identificador) {
+      vm.cambiarIdentificador(_identificadorController.text);
     }
   }
 
-  void _actualizarCorreo() {
-    if (!_sincronizando && _correoController.text != vm.correo) {
-      vm.cambiarCorreo(_correoController.text);
+  void _actualizarContrasena() {
+    if (!_sincronizando && _contrasenaController.text != vm.contrasena) {
+      vm.cambiarContrasena(_contrasenaController.text);
     }
   }
 
   void _sincronizarControles() {
     _sincronizando = true;
-    _nombreController.text = vm.nombre;
-    _correoController.text = vm.correo;
+    _identificadorController.text = vm.identificador;
+    _contrasenaController.text = vm.contrasena;
     _sincronizando = false;
   }
 
@@ -104,8 +104,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _nombreController.dispose();
-    _correoController.dispose();
+    _identificadorController.dispose();
+    _contrasenaController.dispose();
     _viewModel?.dispose();
     super.dispose();
   }
@@ -133,19 +133,19 @@ class _LoginScreenState extends State<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CampoAcceso(
-          etiqueta: 'Nombre',
+          etiqueta: 'Usuario o correo',
           icono: Icons.person_outline,
-          controller: _nombreController,
-          validator: vm.validarNombre,
-          tipoTeclado: TextInputType.name,
+          controller: _identificadorController,
+          validator: vm.validarIdentificador,
+          tipoTeclado: TextInputType.emailAddress,
         ),
         const SizedBox(height: AppEspaciado.md),
         CampoAcceso(
-          etiqueta: 'Correo electrónico',
-          icono: Icons.mail_outline,
-          controller: _correoController,
-          validator: vm.validarCorreo,
-          tipoTeclado: TextInputType.emailAddress,
+          etiqueta: 'Contraseña',
+          icono: Icons.lock_outline,
+          controller: _contrasenaController,
+          validator: vm.validarContrasena,
+          esContrasena: true,
           accionTeclado: TextInputAction.done,
           onFieldSubmitted: (_) => _entrar(),
         ),

@@ -19,13 +19,16 @@ void main() {
   setUp(() => prepararDatos(iniciarSesion: false));
 
   testWidgets(
-    'Acceso muestra nombre y correo sin contraseña ni accesos alternativos',
+    'Acceso muestra usuario o correo y contraseña oculta, sin accesos alternativos',
     (tester) async {
       await pumpApp(tester, const MyApp());
-      expect(find.text('Nombre'), findsOneWidget);
-      expect(find.text('Correo electrónico'), findsOneWidget);
+      expect(find.text('Usuario o correo'), findsOneWidget);
+      expect(find.text('Contraseña'), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(2));
-      expect(find.text('Contraseña'), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).at(1)).obscureText,
+        isTrue,
+      );
       expect(find.text('Continuar con Google'), findsNothing);
       expect(find.text('Continuar con Apple'), findsNothing);
       expect(datosPrueba.sesion.iniciada, isFalse);
@@ -33,17 +36,20 @@ void main() {
   );
 
   testWidgets(
-    'Los campos vacíos y el correo incorrecto impiden iniciar sesión',
+    'Los campos vacíos y un identificador incorrecto impiden iniciar sesión',
     (tester) async {
       await pumpApp(tester, const MyApp());
       await tester.enterText(find.byType(TextFormField).at(0), '   ');
       await tester.enterText(find.byType(TextFormField).at(1), '');
       await pulsar(tester, 'Entrar');
-      expect(find.text('Introduce tu nombre y apellidos'), findsOneWidget);
-      expect(find.text('Introduce tu correo electrónico'), findsOneWidget);
+      expect(
+        find.text('Introduce tu nombre de usuario o correo electrónico'),
+        findsOneWidget,
+      );
+      expect(find.text('Introduce tu contraseña'), findsOneWidget);
       await tester.enterText(
-        find.byType(TextFormField).at(1),
-        'correo sin formato',
+        find.byType(TextFormField).at(0),
+        'correo@sin.formato@',
       );
       await pulsar(tester, 'Entrar');
       expect(
@@ -55,21 +61,20 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Datos de personas distintas conservan campos y destino pendiente',
-    (tester) async {
-      await pumpApp(tester, const MyApp());
-      datosPrueba.sesion.destinoPendiente = '/reservas';
-      await tester.enterText(find.byType(TextFormField).at(0), 'Otra persona');
-      await pulsar(tester, 'Entrar');
-      expect(find.text('Los datos de acceso no son correctos'), findsOneWidget);
-      expect(find.byType(EspaciosScreen), findsNothing);
-      expect(datosPrueba.sesion.iniciada, isFalse);
-      expect(datosPrueba.sesion.destinoPendiente, '/reservas');
-      final campo = tester.widget<TextField>(find.byType(TextField).first);
-      expect(campo.controller!.text, 'Otra persona');
-    },
-  );
+  testWidgets('Usuario desconocido conserva campos y destino pendiente', (
+    tester,
+  ) async {
+    await pumpApp(tester, const MyApp());
+    datosPrueba.sesion.destinoPendiente = '/reservas';
+    await tester.enterText(find.byType(TextFormField).at(0), 'otro_usuario');
+    await pulsar(tester, 'Entrar');
+    expect(find.text('Los datos de acceso no son correctos'), findsOneWidget);
+    expect(find.byType(EspaciosScreen), findsNothing);
+    expect(datosPrueba.sesion.iniciada, isFalse);
+    expect(datosPrueba.sesion.destinoPendiente, '/reservas');
+    final campo = tester.widget<TextField>(find.byType(TextField).first);
+    expect(campo.controller!.text, 'otro_usuario');
+  });
 
   testWidgets(
     'Entrar normaliza espacios y correo y utiliza el usuario registrado',
@@ -78,12 +83,9 @@ void main() {
       final usuario = datosPrueba.usuariosRepository.inicial;
       await tester.enterText(
         find.byType(TextFormField).at(0),
-        '  ${usuario.nombre}  ',
-      );
-      await tester.enterText(
-        find.byType(TextFormField).at(1),
         ' ${usuario.correo.toUpperCase()} ',
       );
+      await tester.enterText(find.byType(TextFormField).at(1), 'padel1234');
       await pulsar(tester, 'Entrar');
       expect(find.byType(EspaciosScreen), findsOneWidget);
       expect(datosPrueba.sesion.usuario!.id, usuario.id);
@@ -96,11 +98,27 @@ void main() {
   );
 
   testWidgets(
+    'Acceso por usuario exige la contraseña correcta antes de entrar',
+    (tester) async {
+      await pumpApp(tester, const MyApp());
+      await tester.enterText(find.byType(TextFormField).at(0), ' ALEX ');
+      await tester.enterText(find.byType(TextFormField).at(1), 'incorrecta');
+      await pulsar(tester, 'Entrar');
+      expect(find.text('Los datos de acceso no son correctos'), findsOneWidget);
+      expect(datosPrueba.sesion.iniciada, isFalse);
+      await tester.enterText(find.byType(TextFormField).at(1), 'padel1234');
+      await pulsar(tester, 'Entrar');
+      expect(find.byType(EspaciosScreen), findsOneWidget);
+      expect(datosPrueba.sesion.usuario!.nombreUsuario, 'alex');
+    },
+  );
+
+  testWidgets(
     'Limpiar confirma cambios y elimina valores y errores sin perder el destino',
     (tester) async {
       await pumpApp(tester, const MyApp());
       datosPrueba.sesion.destinoPendiente = '/reservas';
-      await tester.enterText(find.byType(TextFormField).first, 'Otra persona');
+      await tester.enterText(find.byType(TextFormField).first, 'otro_usuario');
       await pulsar(tester, 'Entrar');
       await pulsar(tester, 'Limpiar');
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -114,10 +132,16 @@ void main() {
         expect(campo.controller!.text, isEmpty);
       }
       expect(find.text('Los datos de acceso no son correctos'), findsNothing);
-      expect(find.text('Introduce tu nombre y apellidos'), findsNothing);
+      expect(
+        find.text('Introduce tu nombre de usuario o correo electrónico'),
+        findsNothing,
+      );
       expect(datosPrueba.sesion.destinoPendiente, '/reservas');
       await pulsar(tester, 'Entrar');
-      expect(find.text('Introduce tu nombre y apellidos'), findsOneWidget);
+      expect(
+        find.text('Introduce tu nombre de usuario o correo electrónico'),
+        findsOneWidget,
+      );
     },
   );
 
@@ -126,16 +150,13 @@ void main() {
     (tester) async {
       await pumpApp(tester, const MyApp());
       datosPrueba.sesion.destinoPendiente = '/reservas';
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'Mi nombre escrito',
-      );
+      await tester.enterText(find.byType(TextFormField).first, 'mi_usuario');
       await pulsar(tester, 'Registrarse');
       expect(find.byType(RegistroScreen), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       final campo = tester.widget<TextField>(find.byType(TextField).first);
-      expect(campo.controller!.text, 'Mi nombre escrito');
+      expect(campo.controller!.text, 'mi_usuario');
       expect(datosPrueba.sesion.destinoPendiente, '/reservas');
     },
   );
@@ -144,7 +165,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, const MyApp());
-    await tester.enterText(find.byType(TextFormField).first, 'Otra persona');
+    await tester.enterText(find.byType(TextFormField).first, 'otro_usuario');
     await pulsar(tester, 'Explorar espacios');
     expect(find.byType(AlertDialog), findsOneWidget);
     await pulsar(tester, 'Seguir editando');

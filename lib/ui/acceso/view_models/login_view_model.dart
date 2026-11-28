@@ -10,42 +10,46 @@ class LoginViewModel extends ChangeNotifier {
   LoginViewModel(
     this._usuarios,
     this._sesion, {
-    String nombreInicial = '',
-    String correoInicial = '',
-  }) : _nombre = nombreInicial,
-       _correo = correoInicial,
-       _nombreInicial = nombreInicial,
-       _correoInicial = correoInicial;
+    String identificadorInicial = '',
+    String contrasenaInicial = '',
+  }) : _identificador = identificadorInicial,
+       _contrasena = contrasenaInicial,
+       _identificadorInicial = identificadorInicial,
+       _contrasenaInicial = contrasenaInicial;
 
   final UsuariosRepository _usuarios;
   final SesionViewModel _sesion;
-  String _nombre;
-  String _correo;
-  String _nombreInicial;
-  String _correoInicial;
+  String _identificador;
+  String _contrasena;
+  String _identificadorInicial;
+  String _contrasenaInicial;
   String? _error;
   String? _mensaje;
   bool _completado = false;
 
-  String get nombre => _nombre;
-  String get correo => _correo;
+  String get identificador => _identificador;
+  String get contrasena => _contrasena;
   String? get error => _error;
   String? get mensaje => _mensaje;
   bool get tieneCambios =>
-      !_completado && (_nombre != _nombreInicial || _correo != _correoInicial);
+      !_completado &&
+      (_identificador != _identificadorInicial ||
+          _contrasena != _contrasenaInicial);
 
-  String? validarNombre(String? valor) => ReglasAcceso.validarNombre(valor);
-  String? validarCorreo(String? valor) => ReglasAcceso.validarCorreo(valor);
+  String? validarIdentificador(String? valor) =>
+      ReglasAcceso.validarIdentificador(valor);
+  String? validarContrasena(String? valor) =>
+      ReglasAcceso.validarContrasena(valor);
 
-  void cambiarNombre(String valor) {
-    _nombre = valor;
+  void cambiarIdentificador(String valor) {
+    _identificador = valor;
     _error = null;
     _mensaje = null;
     notifyListeners();
   }
 
-  void cambiarCorreo(String valor) {
-    _correo = valor;
+  void cambiarContrasena(String valor) {
+    _contrasena = valor;
     _error = null;
     _mensaje = null;
     notifyListeners();
@@ -53,14 +57,11 @@ class LoginViewModel extends ChangeNotifier {
 
   Usuario? entrar() {
     if (_completado ||
-        validarNombre(_nombre) != null ||
-        validarCorreo(_correo) != null) {
+        validarIdentificador(_identificador) != null ||
+        validarContrasena(_contrasena) != null) {
       return null;
     }
-    final usuario = _usuarios.buscarUsuario(
-      _nombre.trim(),
-      ReglasAcceso.normalizarCorreo(_correo),
-    );
+    final usuario = _usuarios.autenticar(_identificador, _contrasena);
     if (usuario == null) {
       _error = 'Los datos de acceso no son correctos';
       notifyListeners();
@@ -74,8 +75,10 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   void cargarUsuario(Usuario usuario) {
-    _nombre = _nombreInicial = usuario.nombre;
-    _correo = _correoInicial = usuario.correo;
+    _identificador = _identificadorInicial = usuario.nombreUsuario.isEmpty
+        ? usuario.correo
+        : usuario.nombreUsuario;
+    _contrasena = _contrasenaInicial = '';
     _error = null;
     _mensaje = 'Cuenta creada. Ya puedes iniciar sesión';
     _completado = false;
@@ -83,8 +86,8 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   void limpiar() {
-    _nombre = _nombreInicial = '';
-    _correo = _correoInicial = '';
+    _identificador = _identificadorInicial = '';
+    _contrasena = _contrasenaInicial = '';
     _error = null;
     _mensaje = null;
     _completado = false;
