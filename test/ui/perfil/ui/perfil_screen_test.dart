@@ -84,6 +84,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LoginScreen), findsOneWidget);
+      for (final campo in tester.widgetList<TextField>(
+        find.byType(TextField),
+      )) {
+        expect(campo.controller!.text, isEmpty);
+      }
       expect(datosPrueba.usuariosRepository.actual, isNull);
       expect(find.byKey(rutaAnterior, skipOffstage: false), findsNothing);
       expect(find.byType(PerfilScreen, skipOffstage: false), findsNothing);
@@ -108,11 +113,9 @@ void main() {
       final campoIdentificador = tester.widget<TextFormField>(
         find.byType(TextFormField).first,
       );
-      expect(
-        campoIdentificador.controller!.text,
-        DatosDemo.usuario.nombreUsuario,
-      );
+      expect(campoIdentificador.controller!.text, isEmpty);
 
+      await rellenarAcceso(tester);
       await pulsar(tester, 'Entrar');
       expect(find.textContaining(DatosDemo.usuario.nombre), findsOneWidget);
       await pulsar(tester, 'Perfil');

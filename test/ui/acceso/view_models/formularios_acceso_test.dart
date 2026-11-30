@@ -7,10 +7,21 @@ void main() {
   setUp(() => app = AppDependencias(reloj: () => DateTime(2026, 11, 13, 8)));
   tearDown(() => app.dispose());
 
+  test('El acceso comienza sin credenciales ni cambios pendientes', () {
+    final vm = app.crearLogin();
+    addTearDown(vm.dispose);
+    expect(vm.identificador, isEmpty);
+    expect(vm.contrasena, isEmpty);
+    expect(vm.tieneCambios, isFalse);
+    expect(vm.entrar(), isNull);
+    expect(app.sesion.iniciada, isFalse);
+  });
+
   test('Contraseña incorrecta conserva los campos y el destino pendiente', () {
     final vm = app.crearLogin();
     addTearDown(vm.dispose);
     app.sesion.destinoPendiente = '/reservas';
+    vm.cambiarIdentificador('alex');
     vm.cambiarContrasena('incorrecta');
     expect(vm.entrar(), isNull);
     expect(vm.error, 'Los datos de acceso no son correctos');
@@ -26,7 +37,10 @@ void main() {
 
   for (final identificador in [' ALEX ', ' ALEX.GARCIA@BOLAVA.ES ']) {
     test('Acceso con usuario o correo normalizado: $identificador', () {
-      final vm = app.crearLogin(identificadorInicial: identificador);
+      final vm = app.crearLogin(
+        identificadorInicial: identificador,
+        contrasenaInicial: 'padel1234',
+      );
       addTearDown(vm.dispose);
       expect(vm.entrar()?.id, app.usuariosRepository.inicial.id);
       expect(app.sesion.iniciada, isTrue);

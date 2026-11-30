@@ -18,22 +18,24 @@ Future<void> pulsar(WidgetTester tester, String texto) async {
 void main() {
   setUp(() => prepararDatos(iniciarSesion: false));
 
-  testWidgets(
-    'Acceso muestra usuario o correo y contraseña oculta, sin accesos alternativos',
-    (tester) async {
-      await pumpApp(tester, const MyApp());
-      expect(find.text('Usuario o correo'), findsOneWidget);
-      expect(find.text('Contraseña'), findsOneWidget);
-      expect(find.byType(TextFormField), findsNWidgets(2));
-      expect(
-        tester.widget<TextField>(find.byType(TextField).at(1)).obscureText,
-        isTrue,
-      );
-      expect(find.text('Continuar con Google'), findsNothing);
-      expect(find.text('Continuar con Apple'), findsNothing);
-      expect(datosPrueba.sesion.iniciada, isFalse);
-    },
-  );
+  testWidgets('Acceso empieza vacío con usuario o correo y contraseña oculta', (
+    tester,
+  ) async {
+    await pumpApp(tester, const MyApp());
+    expect(find.text('Usuario o correo'), findsOneWidget);
+    expect(find.text('Contraseña'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(1)).obscureText,
+      isTrue,
+    );
+    for (final campo in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(campo.controller!.text, isEmpty);
+    }
+    expect(find.text('Continuar con Google'), findsNothing);
+    expect(find.text('Continuar con Apple'), findsNothing);
+    expect(datosPrueba.sesion.iniciada, isFalse);
+  });
 
   testWidgets(
     'Los campos vacíos y un identificador incorrecto impiden iniciar sesión',
@@ -66,7 +68,7 @@ void main() {
   ) async {
     await pumpApp(tester, const MyApp());
     datosPrueba.sesion.destinoPendiente = '/reservas';
-    await tester.enterText(find.byType(TextFormField).at(0), 'otro_usuario');
+    await rellenarAcceso(tester, identificador: 'otro_usuario');
     await pulsar(tester, 'Entrar');
     expect(find.text('Los datos de acceso no son correctos'), findsOneWidget);
     expect(find.byType(EspaciosScreen), findsNothing);
@@ -118,7 +120,7 @@ void main() {
     (tester) async {
       await pumpApp(tester, const MyApp());
       datosPrueba.sesion.destinoPendiente = '/reservas';
-      await tester.enterText(find.byType(TextFormField).first, 'otro_usuario');
+      await rellenarAcceso(tester, identificador: 'otro_usuario');
       await pulsar(tester, 'Entrar');
       await pulsar(tester, 'Limpiar');
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -197,6 +199,7 @@ void main() {
         home: const LoginScreen(),
       ),
     );
+    await rellenarAcceso(tester);
     await tester.ensureVisible(find.byType(TextFormField).last);
     await tester.showKeyboard(find.byType(TextFormField).last);
     await tester.testTextInput.receiveAction(TextInputAction.done);

@@ -63,6 +63,8 @@ Future<void> elegir<T>(WidgetTester tester, String opcion) async {
 Future<void> abrirPerfil(WidgetTester tester) async {
   await pumpApp(tester, const MyApp());
 
+  await rellenarAcceso(tester);
+
   await pulsar(tester, 'Entrar');
 
   await pulsar(tester, 'Perfil');
@@ -139,6 +141,49 @@ Future<void> cerrarSesion(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+void comprobarPreferencias({
+  ThemeMode tema = ThemeMode.light,
+  bool avisos = false,
+  String horario = 'Tarde',
+  double escala = 1,
+  bool daltonismo = false,
+  bool reducirEfectos = false,
+}) {
+  expect(AppPreferencias.tema.value, tema);
+  expect(AppPreferencias.avisosReservas.value, avisos);
+  expect(AppPreferencias.horarioFavorito.value, horario);
+  expect(AppPreferencias.escalaTexto.value, escala);
+  expect(AppPreferencias.apoyoDaltonismo.value, daltonismo);
+  expect(AppPreferencias.reducirEfectos.value, reducirEfectos);
+}
+
+void comprobarAccesoLimpio(WidgetTester tester) {
+  expect(find.byType(LoginScreen), findsOneWidget);
+  expect(datosPrueba.usuariosRepository.actual, isNull);
+  expect(
+    tester
+        .widgetList<TextFormField>(find.byType(TextFormField))
+        .map((campo) => campo.controller!.text),
+    ['', ''],
+  );
+  comprobarPreferencias();
+  final contexto = tester.element(find.byType(LoginScreen));
+  expect(Theme.of(contexto).brightness, Brightness.light);
+  expect(MediaQuery.textScalerOf(contexto).scale(10), closeTo(12, 0.001));
+  expect(MediaQuery.disableAnimationsOf(contexto), isFalse);
+  expect(Navigator.of(contexto).canPop(), isFalse);
+}
+
+Future<void> iniciarSesionEnPerfil(
+  WidgetTester tester,
+  String identificador,
+) async {
+  await rellenarAcceso(tester, identificador: identificador);
+  await pulsar(tester, 'Entrar');
+  await pulsar(tester, 'Perfil');
+  expect(find.byType(PerfilScreen), findsOneWidget);
+}
+
 void main() {
   setUp(prepararDatos);
 
@@ -146,7 +191,102 @@ void main() {
 
   tearDown(restaurarPreferencias);
 
-  testWidgets('La apariencia elegida se mantiene al navegar y cerrar sesión', (
+  testWidgets(
+    'Cada perfil recupera sus seis ajustes sin aplicarlos al acceso',
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.2;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      datosPrueba.sesion.cerrar();
+      await pumpApp(tester, const MyApp());
+      comprobarAccesoLimpio(tester);
+
+      await iniciarSesionEnPerfil(tester, 'alex');
+      comprobarPreferencias();
+      await elegir<ThemeMode>(tester, 'Oscuro');
+      await elegir<String>(tester, 'Noche');
+      await tester.ensureVisible(find.byType(CheckboxListTile));
+      await tester.tap(find.byType(CheckboxListTile));
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(1.4);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.widgetWithText(SwitchListTile, 'Apoyo para daltonismo rojo-verde'),
+      );
+      await tester.tap(
+        find.widgetWithText(SwitchListTile, 'Apoyo para daltonismo rojo-verde'),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('reducir-efectos')));
+      await tester.tap(find.byKey(const Key('reducir-efectos')));
+      await tester.pumpAndSettle();
+
+      void comprobarAlex() => comprobarPreferencias(
+        tema: ThemeMode.dark,
+        avisos: true,
+        horario: 'Noche',
+        escala: 1.4,
+        daltonismo: true,
+        reducirEfectos: true,
+      );
+
+      comprobarAlex();
+      await pulsar(tester, 'Cerrar sesión');
+      await pulsar(tester, 'Cancelar');
+      expect(datosPrueba.usuariosRepository.actual!.id, 'alex');
+      comprobarAlex();
+      await cerrarSesion(tester);
+      comprobarAccesoLimpio(tester);
+
+      await iniciarSesionEnPerfil(tester, 'marta.soler@bolava.es');
+      expect(datosPrueba.usuariosRepository.actual!.id, 'marta');
+      comprobarPreferencias();
+      await elegir<ThemeMode>(tester, 'Sistema');
+      await elegir<String>(tester, 'Mañana');
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(0.9);
+      await tester.pumpAndSettle();
+
+      void comprobarMarta() => comprobarPreferencias(
+        tema: ThemeMode.system,
+        horario: 'Mañana',
+        escala: 0.9,
+      );
+
+      comprobarMarta();
+      await cerrarSesion(tester);
+      comprobarAccesoLimpio(tester);
+
+      await iniciarSesionEnPerfil(tester, 'alex.garcia@bolava.es');
+      comprobarAlex();
+      final contextoAlex = tester.element(find.byType(PerfilScreen));
+      expect(Theme.of(contextoAlex).brightness, Brightness.dark);
+      expect(
+        MediaQuery.textScalerOf(contextoAlex).scale(10),
+        closeTo(16.8, 0.001),
+      );
+      expect(MediaQuery.disableAnimationsOf(contextoAlex), isTrue);
+      expect(tester.widget<Slider>(find.byType(Slider)).value, 1.4);
+      comprobarHorario('Noche');
+      await cerrarSesion(tester);
+      comprobarAccesoLimpio(tester);
+
+      await iniciarSesionEnPerfil(tester, 'marta');
+      comprobarMarta();
+      final contextoMarta = tester.element(find.byType(PerfilScreen));
+      expect(Theme.of(contextoMarta).brightness, Brightness.dark);
+      expect(
+        MediaQuery.textScalerOf(contextoMarta).scale(10),
+        closeTo(10.8, 0.001),
+      );
+      expect(MediaQuery.disableAnimationsOf(contextoMarta), isFalse);
+      comprobarHorario('Mañana');
+      await cerrarSesion(tester);
+      comprobarAccesoLimpio(tester);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('La apariencia se conserva al navegar y se retira al salir', (
     tester,
   ) async {
     await abrirPerfil(tester);
@@ -188,7 +328,7 @@ void main() {
     expect(
       Theme.of(tester.element(find.byType(TextFormField).first)).brightness,
 
-      Brightness.dark,
+      Brightness.light,
     );
 
     expect(
@@ -463,6 +603,8 @@ void main() {
     expect(etiquetas, findsNothing);
 
     await pulsar(tester, 'Volver al inicio de sesión');
+
+    await rellenarAcceso(tester);
 
     await pulsar(tester, 'Entrar');
 

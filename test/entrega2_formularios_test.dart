@@ -141,6 +141,12 @@ void main() {
         Navigator.of(tester.element(find.byType(LoginScreen))).canPop(),
         isFalse,
       );
+      for (final campo in tester.widgetList<TextField>(
+        find.byType(TextField),
+      )) {
+        expect(campo.controller!.text, isEmpty);
+      }
+      await rellenarAcceso(tester);
       await pulsar(tester, find.widgetWithText(FilledButton, 'Entrar'));
       expect(datosPrueba.sesion.usuario!.id, 'alex');
       expect(datosPrueba.reservasRepository.delUsuarioActual, hasLength(2));
@@ -158,6 +164,7 @@ void main() {
         turno: datosPrueba.espacios.turno,
       );
       await pumpApp(tester, const MyApp());
+      await rellenarAcceso(tester);
       await pulsar(tester, find.widgetWithText(FilledButton, 'Entrar'));
       expect(find.byType(NuevaReservaScreen), findsOneWidget);
       await tester.binding.handlePopRoute();

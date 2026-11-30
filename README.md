@@ -21,10 +21,9 @@ automáticamente.
 | `app_tema.dart` | Tipografía y apariencia de los componentes Material. |
 | `app_preferencias.dart` | Apariencia, accesibilidad, avisos y horario favorito durante la ejecución. |
 
-Login y registro utilizan `AppTema.acceso` o `AppTema.accesoOscuro`, según la
-apariencia elegida. En claro combinan fondo marfil, texto verde tinta y campos
-blancos; en oscuro adaptan superficies, texto y controles. La lima se reserva
-para acentos de marca.
+El login y el registro públicos utilizan `AppTema.acceso`: fondo marfil,
+texto verde tinta y campos blancos. Al entrar se recupera la apariencia del
+usuario para el resto de pantallas. La lima se reserva para acentos de marca.
 `PaginaAcceso`, en `lib/ui/acceso/ui/`, comparte esta composición entre las dos
 pantallas con un formulario de ancho limitado y desplazamiento propio.
 En escritorio añade un panel editorial con una pista de pádel dibujada con
@@ -124,10 +123,10 @@ Los campos ya usan los bordes, colores y textos del tema.
 
 ## Login
 
-`LoginScreen` solicita **Usuario o correo** y **Contraseña**. Se puede entrar
-con cualquiera de los dos identificadores de la cuenta. Precarga los datos
-de Álex para facilitar la primera entrada; también se puede acceder con Marta
-o con cualquier cuenta creada durante la ejecución:
+`LoginScreen` solicita **Usuario o correo** y **Contraseña**. Los dos campos
+empiezan vacíos, también después de cerrar sesión. Se puede entrar con cualquiera
+de los dos identificadores de la cuenta. Están disponibles Álex, Marta y las
+cuentas creadas durante la ejecución:
 
 | Nombre | Usuario | Correo | Contraseña inicial |
 | --- | --- | --- | --- |
@@ -235,16 +234,23 @@ y [ValueListenableBuilder](https://api.flutter.dev/flutter/widgets/ValueListenab
 
 Los desplegables utilizan `DropdownButtonFormField` y la casilla de avisos,
 `CheckboxListTile`, como en los [controles de selección de los apuntes](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/controles-de-entrada/seleccion-y-opciones/).
-La apariencia afecta también al login y al registro; Sistema sigue la apariencia
+La apariencia se aplica a las pantallas de la sesión; Sistema sigue la apariencia
 del dispositivo. El horario favorito se selecciona inicialmente en Nueva reserva:
 cambiarlo para una partida no modifica la preferencia general. Activar los avisos
 muestra una recomendación en esa pantalla; desactivarlos la oculta.
 
-Los ajustes se conservan al navegar. Cerrar sesión pide confirmación, borra el
-recorrido privado y restablece avisos y horario favorito. Apariencia y
-accesibilidad siguen aplicándose al acceso para mantener la legibilidad.
-Al reiniciar vuelven a sus valores iniciales: Claro, avisos desactivados y Tarde.
-No se añade persistencia ni se envían notificaciones fuera de la app.
+Los seis ajustes se conservan por usuario durante la ejecución. `SesionViewModel`
+guarda una ficha `PreferenciasUsuario` al salir de un perfil y la recupera al
+volver a entrar, usando el identificador de la cuenta. Cambiar de página no los
+restablece y una cuenta nueva empieza con sus propios valores iniciales.
+
+Cerrar sesión pide confirmación, borra el recorrido privado y aplica al acceso
+los valores iniciales: Claro, texto al 100 %, sin apoyo de color ni reducción
+adicional de efectos, avisos desactivados y Tarde. Los ajustes de accesibilidad
+del dispositivo siguen respetándose. La ficha del usuario queda en memoria y
+se recupera al volver a entrar; otra cuenta no hereda sus preferencias.
+Al reiniciar la aplicación se pierden estas fichas. No se añade persistencia
+ni se envían notificaciones fuera de la app.
 
 La sección `AccesibilidadPerfil`, en su propio archivo, permite ajustar el texto
 entre el 80 % y el 160 %. Esa escala se combina con la del dispositivo, también

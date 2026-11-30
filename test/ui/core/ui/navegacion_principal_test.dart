@@ -70,6 +70,7 @@ void main() {
       await pumpApp(tester, const MyApp());
       expect(find.byType(NavegacionPrincipal), findsNothing);
       expect(find.byType(AccesoPerfil), findsNothing);
+      await rellenarAcceso(tester);
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
       datosPrueba.espacios.seleccionarTurno(
