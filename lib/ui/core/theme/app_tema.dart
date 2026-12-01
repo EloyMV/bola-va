@@ -338,6 +338,7 @@ abstract final class AppTema {
           foregroundColor: esquema.onPrimary,
           disabledBackgroundColor: borde,
           disabledForegroundColor: textoSecundario,
+          textStyle: texto.labelLarge,
         ).merge(base.filledButtonTheme.style),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -346,6 +347,7 @@ abstract final class AppTema {
           foregroundColor: esquema.onPrimary,
           disabledBackgroundColor: borde,
           disabledForegroundColor: textoSecundario,
+          textStyle: texto.labelLarge,
         ).merge(base.elevatedButtonTheme.style),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -353,11 +355,14 @@ abstract final class AppTema {
           foregroundColor: esquema.primary,
           disabledForegroundColor: textoSecundario,
           side: const BorderSide(color: borde),
+          textStyle: texto.labelLarge,
         ).merge(base.outlinedButtonTheme.style),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: esquema.primary)
-            .merge(base.textButtonTheme.style),
+        style: TextButton.styleFrom(
+          foregroundColor: esquema.primary,
+          textStyle: texto.labelLarge,
+        ).merge(base.textButtonTheme.style),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: superficie,

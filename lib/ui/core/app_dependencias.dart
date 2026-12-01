@@ -6,13 +6,16 @@ import '../../data/repositories/disponibilidad_repository.dart';
 import '../../data/repositories/comentarios_repository.dart';
 import '../../domain/models/espacio.dart';
 import '../../domain/models/franja_disponibilidad.dart';
-import 'sesion_usuario.dart';
 import '../espacios/view_models/espacios_view_model.dart';
 import '../espacios/view_models/detalle_espacio_view_model.dart';
 import '../espacios/view_models/opiniones_view_model.dart';
 import '../reservas/view_models/nueva_reserva_view_model.dart';
 import '../reservas/view_models/mis_reservas_view_model.dart';
+import '../reservas/view_models/confirmacion_reserva_view_model.dart';
 import '../perfil/view_models/perfil_view_model.dart';
+import '../acceso/view_models/login_view_model.dart';
+import '../acceso/view_models/registro_view_model.dart';
+import 'sesion_view_model.dart';
 
 /// Punto de composición: una sola fuente compartida por sesión, sin singletons.
 class AppDependencias {
@@ -20,6 +23,7 @@ class AppDependencias {
     servicio = DatosSimuladosService(reloj: reloj);
     espaciosRepository = EspaciosRepository(servicio);
     usuariosRepository = UsuariosRepository(servicio);
+    sesion = SesionViewModel(usuariosRepository);
     reservasRepository = ReservasRepository(
       servicio,
       espaciosRepository,
@@ -43,13 +47,26 @@ class AppDependencias {
   late final DatosSimuladosService servicio;
   late final EspaciosRepository espaciosRepository;
   late final UsuariosRepository usuariosRepository;
+  late final SesionViewModel sesion;
   late final ReservasRepository reservasRepository;
   late final DisponibilidadRepository disponibilidadRepository;
   late final ComentariosRepository comentariosRepository;
-  final SesionUsuario sesion = SesionUsuario();
   late final EspaciosViewModel espacios;
   late final MisReservasViewModel reservas;
   late final PerfilViewModel perfil;
+  LoginViewModel crearLogin({
+    String identificadorInicial = '',
+    String contrasenaInicial = '',
+  }) {
+    return LoginViewModel(
+      usuariosRepository,
+      sesion,
+      identificadorInicial: identificadorInicial,
+      contrasenaInicial: contrasenaInicial,
+    );
+  }
+
+  RegistroViewModel crearRegistro() => RegistroViewModel(usuariosRepository);
   DetalleEspacioViewModel crearDetalle(
     Espacio espacio, {
     FranjaDisponibilidad? turnoInicial,
@@ -66,13 +83,30 @@ class AppDependencias {
     String horarioFavorito = 'Tarde',
   }) => NuevaReservaViewModel(
     espacio,
-    usuariosRepository.actual,
+    usuariosRepository.actual ??
+        (throw StateError('Inicia sesión para reservar.')),
     disponibilidadRepository,
     reservasRepository,
     fechaActual: fechaActual,
     turnoInicial: turnoInicial,
     horarioFavorito: horarioFavorito,
   );
+  NuevaReservaViewModel? crearNuevaReservaPorId(
+    String espacioId, {
+    DateTime? fechaActual,
+    FranjaDisponibilidad? turnoInicial,
+    String horarioFavorito = 'Tarde',
+  }) {
+    final espacio = espaciosRepository.buscar(espacioId);
+    if (espacio == null || !sesion.iniciada) return null;
+    return crearNuevaReserva(
+      espacio,
+      fechaActual: fechaActual,
+      turnoInicial: turnoInicial,
+      horarioFavorito: horarioFavorito,
+    );
+  }
+
   OpinionesViewModel crearOpiniones(Espacio espacio) => OpinionesViewModel(
     espacio,
     usuariosRepository.actual,
@@ -80,6 +114,8 @@ class AppDependencias {
   );
   MisReservasViewModel crearMisReservas({DateTime? fechaActual}) =>
       MisReservasViewModel(reservasRepository, fechaActual: fechaActual);
+  ConfirmacionReservaViewModel crearConfirmacionReserva(String id) =>
+      ConfirmacionReservaViewModel(reservasRepository, reservaId: id);
   void dispose() {
     espacios.dispose();
     reservas.dispose();
@@ -87,6 +123,7 @@ class AppDependencias {
     reservasRepository.dispose();
     comentariosRepository.dispose();
     sesion.dispose();
+    usuariosRepository.dispose();
     servicio.dispose();
   }
 }

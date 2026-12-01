@@ -1,17 +1,18 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../data/repositories/disponibilidad_repository.dart';
+import '../../../data/repositories/reservas_repository.dart';
+import '../../../domain/models/disponibilidad_dia.dart';
 import '../../../domain/models/espacio.dart';
 import '../../../domain/models/franja_disponibilidad.dart';
-import '../../../domain/models/disponibilidad_dia.dart';
-import '../../../data/repositories/reservas_repository.dart';
-import '../../../data/repositories/disponibilidad_repository.dart';
-
-import '../../../domain/models/reserva.dart';
-import '../../../domain/models/usuario.dart';
-import '../../../domain/models/servicio_extra.dart';
-import '../../../domain/models/servicio_contratado.dart';
 import '../../../domain/models/presupuesto_reserva.dart';
+import '../../../domain/models/reserva.dart';
+import '../../../domain/models/servicio_contratado.dart';
+import '../../../domain/models/servicio_extra.dart';
+import '../../../domain/models/usuario.dart';
+import '../../../domain/validaciones/reglas_reserva.dart';
 
+/// Un único borrador compartido entre el formulario y su revisión.
 class NuevaReservaViewModel extends ChangeNotifier {
   NuevaReservaViewModel(
     this.espacio,
@@ -23,36 +24,37 @@ class NuevaReservaViewModel extends ChangeNotifier {
     String horarioFavorito = 'Tarde',
   }) {
     referencia = fechaActual ?? reservas.ahora();
-    horario = horarioFavorito;
-    actividad = espacio.actividades.first;
-    numeroAsistentes = espacio.capacidad.clamp(1, 4);
-    fechaSeleccionada = semana.first.fecha;
+    actividad = espacio.actividades.isEmpty ? '' : espacio.actividades.first;
+    asistentes = '${espacio.capacidad.clamp(1, 4)}';
+    fechaSeleccionada = _dia(referencia);
     final libres = [
-      for (final d in semana)
-        for (final f in d.franjas)
-          if (f.libre) f,
+      for (final dia in semana)
+        for (final franja in dia.franjas)
+          if (franja.libre && franja.inicio.isAfter(referencia)) franja,
     ];
-    final preferidos = libres
-        .where((f) => periodo(f) == horarioFavorito)
-        .toList();
-    turno = preferidos.isNotEmpty
-        ? preferidos.first
-        : (libres.isEmpty ? null : libres.first);
-    if (turnoInicial != null &&
-        libres.any(
-          (f) => f.inicio == turnoInicial.inicio && f.fin == turnoInicial.fin,
-        )) {
-      turno = turnoInicial;
-    }
-    if (turno != null) {
-      fechaSeleccionada = DateTime(
-        turno!.inicio.year,
-        turno!.inicio.month,
-        turno!.inicio.day,
+    final preferidos = libres.where((f) => periodo(f) == horarioFavorito);
+    final sugerido =
+        turnoInicial ??
+        (preferidos.isNotEmpty
+            ? preferidos.first
+            : (libres.isEmpty ? null : libres.first));
+    if (sugerido != null) {
+      // Las nuevas solicitudes solo admiten horas completas.
+      _inicio = sugerido.inicio;
+      _fin = sugerido.inicio.add(
+        Duration(hours: sugerido.duracion.inHours.clamp(1, 23)),
       );
+      fechaSeleccionada = _dia(sugerido.inicio);
     }
+    _actividadInicial = actividad;
+    _asistentesIniciales = asistentes;
+    _fechaInicial = fechaSeleccionada;
+    _inicioInicial = _inicio;
+    _finInicial = _fin;
+    _estadoInicial = _estado;
     reservas.addListener(notifyListeners);
   }
+
   final Espacio espacio;
   final Usuario usuario;
   final DisponibilidadRepository disponibilidad;
@@ -61,105 +63,250 @@ class NuevaReservaViewModel extends ChangeNotifier {
   late final DateTime referencia;
   late DateTime fechaSeleccionada;
   late String actividad;
-  String horario = 'Tarde';
-  late int numeroAsistentes;
-  FranjaDisponibilidad? turno;
-  final Set<String> _extras = {};
-  Reserva? confirmada;
+  late String asistentes;
+  DateTime? _inicio;
+  DateTime? _fin;
+  final List<ServicioExtra> _extras = [];
+  late final String _estadoInicial;
+  late final String _actividadInicial;
+  late final String _asistentesIniciales;
+  late final DateTime _fechaInicial;
+  late final DateTime? _inicioInicial;
+  late final DateTime? _finInicial;
+  Map<String, String> errores = {};
   String? error;
+  Reserva? confirmada;
+  PresupuestoReserva? _precioRevisado;
+  bool confirmando = false;
+  bool _haValidado = false;
+
+  static DateTime _dia(DateTime fecha) =>
+      DateTime(fecha.year, fecha.month, fecha.day);
+  DateTime get ahora => fechaActual ?? reservas.ahora();
+  DateTime? get inicio => _inicio;
+  DateTime? get fin => _fin;
+  int? get horaInicio => _inicio?.hour;
+  int? get horaFin => _fin?.hour;
+  int get numeroAsistentes => int.tryParse(asistentes.trim()) ?? 0;
+  String get horario =>
+      _inicio == null || _inicio!.hour >= 12 && _inicio!.hour < 18
+      ? 'Tarde'
+      : (_inicio!.hour < 12 ? 'Mañana' : 'Noche');
+  bool get sesionValida => reservas.usuarios.actual?.id == usuario.id;
+  bool get tieneCambios => confirmada == null && _estado != _estadoInicial;
+  String get _estado =>
+      '$actividad|$asistentes|$fechaSeleccionada|$_inicio|$_fin|${_extras.map((e) => e.nombre).toList()..sort()}';
   List<DisponibilidadDia> get semana =>
       disponibilidad.disponibilidadSemana(espacio.id, referencia: referencia);
-  List<FranjaDisponibilidad> get turnos =>
-      semana.firstWhere((d) => d.fecha == fechaSeleccionada).franjas;
+  List<FranjaDisponibilidad> get turnos => disponibilidad
+      .disponibilidadSemana(espacio.id, referencia: fechaSeleccionada)
+      .first
+      .franjas;
+  FranjaDisponibilidad? get turno => _inicio == null || _fin == null
+      ? null
+      : FranjaDisponibilidad(inicio: _inicio!, fin: _fin!, libre: true);
   List<ServicioExtra> get extrasDisponibles =>
       espacio.servicios.where((s) => s.precioCentimos != null).toList();
-  List<ServicioExtra> get extrasSeleccionados =>
-      extrasDisponibles.where((s) => _extras.contains(s.nombre)).toList();
-  bool extraSeleccionado(ServicioExtra extra) => _extras.contains(extra.nombre);
-  PresupuestoReserva? get presupuesto => turno == null
-      ? null
-      : PresupuestoReserva(
-          tarifaHoraCentimos: espacio.tarifaHoraCentimos,
-          inicio: turno!.inicio,
-          fin: turno!.fin,
-          extras: extrasSeleccionados
-              .map(ServicioContratado.desdeExtra)
-              .toList(),
-        );
-  String periodo(FranjaDisponibilidad f) =>
-      f.inicio.hour < 12 ? 'Mañana' : (f.inicio.hour < 18 ? 'Tarde' : 'Noche');
-  void seleccionarDia(DateTime fecha) {
-    fechaSeleccionada = fecha;
-    final libres = turnos.where((f) => f.libre);
-    turno = libres.isEmpty ? null : libres.first;
+  List<ServicioExtra> get extrasSeleccionados => List.unmodifiable(_extras);
+  bool extraSeleccionado(ServicioExtra extra) =>
+      _extras.any((e) => e.nombre == extra.nombre);
+
+  Map<String, String> _validaciones() {
+    final vigente = reservas.espacios.buscar(espacio.id);
+    if (vigente == null) {
+      return {'horario': 'El espacio ya no está disponible para reservar.'};
+    }
+    final resultado = ReglasReserva.validar(
+      espacio: vigente,
+      actividad: actividad,
+      inicio: inicio,
+      fin: fin,
+      asistentes: asistentes,
+      extras: extrasSeleccionados,
+      ahora: ahora,
+    );
+    if (resultado.isEmpty && !reservas.estaLibre(espacio.id, inicio!, fin!)) {
+      resultado['horario'] =
+          'El horario ya no está disponible. Elige otro inicio o fin.';
+    }
+    return resultado;
+  }
+
+  PresupuestoReserva? get presupuesto {
+    if (_validaciones().isNotEmpty) return null;
+    final vigente = reservas.espacios.buscar(espacio.id)!;
+    return PresupuestoReserva(
+      tarifaHoraCentimos: vigente.tarifaHoraCentimos,
+      inicio: inicio!,
+      fin: fin!,
+      extras: ReglasReserva.extrasCanonicos(
+        vigente,
+        extrasSeleccionados,
+      ).map(ServicioContratado.desdeExtra).toList(),
+    );
+  }
+
+  bool validar() {
+    _haValidado = true;
+    errores = _validaciones();
     error = null;
+    notifyListeners();
+    return errores.isEmpty;
+  }
+
+  bool continuar() {
+    if (!validar()) return false;
+    if (!sesionValida) {
+      error = 'Inicia sesión de nuevo antes de continuar con la reserva.';
+      notifyListeners();
+      return false;
+    }
+    _precioRevisado = presupuesto;
+    return _precioRevisado != null;
+  }
+
+  void _cambiar() {
+    error = null;
+    _precioRevisado = null;
+    if (_haValidado) errores = _validaciones();
     notifyListeners();
   }
 
-  void seleccionarTurno(FranjaDisponibilidad? f) {
-    turno = f;
-    if (f != null) horario = periodo(f);
-    error = null;
-    notifyListeners();
+  String periodo(FranjaDisponibilidad franja) => franja.inicio.hour < 12
+      ? 'Mañana'
+      : (franja.inicio.hour < 18 ? 'Tarde' : 'Noche');
+
+  void seleccionarDia(DateTime fecha) {
+    fechaSeleccionada = _dia(fecha);
+    if (_inicio != null) {
+      _inicio = DateTime(fecha.year, fecha.month, fecha.day, _inicio!.hour);
+    }
+    if (_fin != null) {
+      _fin = DateTime(fecha.year, fecha.month, fecha.day, _fin!.hour);
+    }
+    _cambiar();
+  }
+
+  void seleccionarInicio(int? hora) {
+    _inicio = hora == null
+        ? null
+        : DateTime(
+            fechaSeleccionada.year,
+            fechaSeleccionada.month,
+            fechaSeleccionada.day,
+            hora,
+          );
+    _cambiar();
+  }
+
+  void seleccionarFin(int? hora) {
+    _fin = hora == null
+        ? null
+        : DateTime(
+            fechaSeleccionada.year,
+            fechaSeleccionada.month,
+            fechaSeleccionada.day,
+            hora,
+          );
+    _cambiar();
+  }
+
+  void seleccionarTurno(FranjaDisponibilidad? franja) {
+    _inicio = franja?.inicio;
+    _fin = franja?.fin;
+    if (franja != null) fechaSeleccionada = _dia(franja.inicio);
+    _cambiar();
   }
 
   void seleccionarActividad(String valor) {
-    if (espacio.actividades.contains(valor)) {
-      actividad = valor;
-      notifyListeners();
-    }
+    actividad = valor;
+    _cambiar();
   }
 
   void seleccionarPeriodo(String valor) {
-    horario = valor;
-    final libres = turnos.where((f) => f.libre && periodo(f) == valor);
-    turno = libres.isEmpty ? null : libres.first;
-    error = null;
-    notifyListeners();
+    final opciones = turnos.where((f) => f.libre && periodo(f) == valor);
+    seleccionarTurno(opciones.isEmpty ? null : opciones.first);
   }
 
-  void cambiarAsistentes(int cantidad) {
-    numeroAsistentes = cantidad;
-    notifyListeners();
+  void cambiarAsistentes(int cantidad) => cambiarAsistentesTexto('$cantidad');
+  void cambiarAsistentesTexto(String valor) {
+    asistentes = valor;
+    _cambiar();
   }
 
   void cambiarExtra(ServicioExtra extra, bool seleccionado) {
-    if (seleccionado) {
-      _extras.add(extra.nombre);
-    } else {
-      _extras.remove(extra.nombre);
-    }
+    _extras.removeWhere((e) => e.nombre == extra.nombre);
+    if (seleccionado) _extras.add(extra);
+    _cambiar();
+  }
+
+  void limpiar() {
+    actividad = _actividadInicial;
+    asistentes = _asistentesIniciales;
+    fechaSeleccionada = _fechaInicial;
+    _inicio = _inicioInicial;
+    _fin = _finInicial;
+    _extras.clear();
+    errores = {};
+    error = null;
+    _haValidado = false;
+    _precioRevisado = null;
     notifyListeners();
   }
 
   Reserva? confirmar() {
-    if (confirmada != null) return null;
-    if (turno == null) {
-      error = 'Selecciona un turno disponible.';
+    if (confirmada != null || confirmando) return null;
+    if (!sesionValida) {
+      error = 'La sesión ha cambiado. Vuelve al formulario e inicia sesión de nuevo.';
       notifyListeners();
       return null;
     }
-    final resultado = reservas.crear(
-      espacio: espacio,
-      usuario: usuario,
-      actividad: actividad,
-      inicio: turno!.inicio,
-      fin: turno!.fin,
-      asistentes: [
-        usuario.nombre,
-        for (var i = 2; i <= numeroAsistentes; i++) 'Invitado $i',
-      ],
-      extras: extrasSeleccionados,
-      fechaActual: fechaActual,
-    );
-    if (resultado == null) {
-      error = 'El turno ya no está disponible. Elige otro horario.';
-    } else {
-      confirmada = resultado;
-      error = null;
+    final precioPrevio = _precioRevisado;
+    if (!validar()) return null;
+    final precio = presupuesto;
+    if (precio == null) return null;
+    if (precioPrevio != null &&
+        (precioPrevio.tarifaHoraCentimos != precio.tarifaHoraCentimos ||
+            precioPrevio.subtotalAlquilerCentimos !=
+                precio.subtotalAlquilerCentimos ||
+            precioPrevio.subtotalExtrasCentimos !=
+                precio.subtotalExtrasCentimos ||
+            precioPrevio.totalCentimos != precio.totalCentimos)) {
+      error = 'El precio ha cambiado. Revisa el desglose antes de confirmar.';
+      _precioRevisado = precio;
+      notifyListeners();
+      return null;
     }
+    confirmando = true;
     notifyListeners();
-    return resultado;
+    try {
+      final resultado = reservas.crear(
+        espacio: espacio,
+        usuario: usuario,
+        actividad: actividad,
+        inicio: inicio!,
+        fin: fin!,
+        asistentes: [
+          usuario.nombre,
+          for (var i = 2; i <= numeroAsistentes; i++) 'Invitado $i',
+        ],
+        extras: extrasSeleccionados,
+        fechaActual: fechaActual,
+      );
+      if (resultado == null) {
+        error = 'No se ha podido guardar la reserva. Revisa la sesión y el horario e inténtalo de nuevo.';
+      } else {
+        confirmada = resultado;
+        error = null;
+      }
+      return resultado;
+    } catch (_) {
+      error = 'No se ha podido guardar la reserva. Tus datos se conservan; puedes volver a intentarlo.';
+      return null;
+    } finally {
+      confirmando = false;
+      notifyListeners();
+    }
   }
 
   @override

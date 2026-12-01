@@ -1,137 +1,261 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:proyecto/ui/core/app_dependencias.dart';
-import 'package:proyecto/domain/models/servicio_extra.dart';
+import 'package:proyecto/data/repositories/espacios_repository.dart';
+import 'package:proyecto/data/repositories/reservas_repository.dart';
+import 'package:proyecto/data/repositories/usuarios_repository.dart';
+import 'package:proyecto/data/services/datos_simulados_service.dart';
+import 'package:proyecto/domain/models/espacio.dart';
 import 'package:proyecto/domain/models/reserva.dart';
+import 'package:proyecto/domain/models/servicio_extra.dart';
+import 'package:proyecto/domain/models/usuario.dart';
 
 void main() {
-  late AppDependencias app;
-  setUp(() => app = AppDependencias(reloj: () => DateTime(2026, 11, 13, 8)));
-  tearDown(() => app.dispose());
-  test('La semilla pasa por DTO y conserva usuario, actividad e importes', () {
-    expect(app.reservasRepository.todas.map((r) => r.totalCentimos), [
-      5000,
-      2600,
-    ]);
-    for (final r in app.reservasRepository.todas) {
-      expect(r.usuario.id, app.usuariosRepository.actual.id);
-      expect(r.actividad, 'Pádel');
-    }
+  late DatosSimuladosService servicio;
+  late EspaciosRepository espacios;
+  late UsuariosRepository usuarios;
+  late ReservasRepository reservas;
+  late Espacio central;
+  final inicio = DateTime(2026, 11, 13, 14);
+  final fin = DateTime(2026, 11, 13, 15);
+
+  setUp(() {
+    servicio = DatosSimuladosService(reloj: () => DateTime(2026, 11, 13, 8));
+    espacios = EspaciosRepository(servicio);
+    usuarios = UsuariosRepository(servicio);
+    reservas = ReservasRepository(servicio, espacios, usuarios);
+    usuarios.iniciarSesion(usuarios.inicial);
+    central = espacios.buscar('central')!;
   });
-  test(
-    'Disponibilidad de siete días con horas tipadas y duraciones variadas',
-    () {
-      final dias = app.disponibilidadRepository.disponibilidadSemana('central');
-      expect(dias, hasLength(7));
-      expect(
-        dias.first.franjas.map((f) => f.duracion.inMinutes).toSet(),
-        containsAll([60, 90, 120]),
-      );
-      expect(dias.last.fecha.difference(dias.first.fecha).inDays, 6);
-    },
+  tearDown(() {
+    reservas.dispose();
+    usuarios.dispose();
+    servicio.dispose();
+  });
+
+  Reserva? crear({
+    Usuario? usuario,
+    String actividad = 'Pádel',
+    DateTime? desde,
+    DateTime? hasta,
+    List<String> asistentes = const ['Álex'],
+    List<ServicioExtra> extras = const [],
+    DateTime? fechaActual,
+  }) => reservas.crear(
+    espacio: central,
+    usuario: usuario ?? usuarios.inicial,
+    actividad: actividad,
+    inicio: desde ?? inicio,
+    fin: hasta ?? fin,
+    asistentes: asistentes,
+    extras: extras,
+    fechaActual: fechaActual,
   );
+
+  test('Conserva reservas iniciales de 90 minutos y sus relaciones DTO', () {
+    expect(reservas.todas.map((r) => r.totalCentimos), [5000, 2600]);
+    expect(reservas.todas.first.duracion, const Duration(minutes: 90));
+    for (final reserva in reservas.todas) {
+      expect(reserva.usuario.id, usuarios.inicial.id);
+      expect(reserva.actividad, 'Pádel');
+    }
+    usuarios.cerrarSesion();
+    expect(reservas.todas, hasLength(2));
+    expect(reservas.delUsuarioActual, isEmpty);
+    expect(reservas.proximas(), isEmpty);
+  });
+
+  test('Crear bloquea solapes y cancelar libera el turno de su usuario', () {
+    final reserva = crear()!;
+    expect(reservas.estaLibre(central.id, inicio, fin), isFalse);
+    expect(crear(), isNull);
+    expect(
+      reservas.haySolapamiento(
+        central.id,
+        inicio.add(const Duration(minutes: 15)),
+        fin,
+      ),
+      isTrue,
+    );
+    reservas.cancelar(reserva.id);
+    expect(reservas.buscarPropia(reserva.id)!.estado, EstadoReserva.cancelada);
+    expect(reservas.estaLibre(central.id, inicio, fin), isTrue);
+  });
+
   test(
-    'Crear bloquea solapamientos y cancelar libera solo el turno propio',
+    'La disponibilidad cubre franjas contiguas sin saltar huecos u ocupadas',
     () {
-      final vm = app.crearNuevaReserva(app.espacios.espacios.first);
-      addTearDown(vm.dispose);
-      final f = vm.turno!;
-      final r = vm.confirmar()!;
+      final tresHoras = DateTime(2026, 11, 13, 17);
+      // 14–16 y 16–17 son dos franjas libres contiguas del viernes.
+      expect(reservas.estaLibre(central.id, inicio, tresHoras), isTrue);
+      // 12–13:30 no cubre el hueco hasta las 14.
       expect(
-        app.reservasRepository.estaLibre('central', f.inicio, f.fin),
+        reservas.estaLibre(central.id, DateTime(2026, 11, 13, 12), fin),
         isFalse,
       );
+      // 10–11 está marcada como ocupada en los datos del viernes.
       expect(
-        app.reservasRepository.haySolapamiento(
-          'central',
-          f.inicio.add(const Duration(minutes: 15)),
-          f.fin,
+        reservas.estaLibre(
+          central.id,
+          DateTime(2026, 11, 13, 10),
+          DateTime(2026, 11, 13, 11),
         ),
-        isTrue,
+        isFalse,
       );
-      app.reservasRepository.cancelar(r.id);
-      expect(
-        app.reservasRepository.estaLibre('central', f.inicio, f.fin),
-        isTrue,
-      );
-      expect(app.reservasRepository.todas.last.estado, EstadoReserva.cancelada);
+      final reserva = crear(hasta: tresHoras)!;
+      expect(reserva.duracion, const Duration(hours: 3));
+      expect(reserva.subtotalAlquilerCentimos, 7200);
+      expect(reservas.estaLibre(central.id, fin, tresHoras), isFalse);
     },
   );
+
   test(
-    'Rechaza actividad, aforo y extras ajenos y usa precios del catálogo',
+    'El alquiler se calcula por horas y cada extra se cobra una sola vez',
     () {
-      final e = app.espacios.espacios.first;
-      final u = app.usuariosRepository.actual;
-      final f = app.disponibilidadRepository
-          .disponibilidadSemana(e.id)
-          .expand((d) => d.franjas)
-          .firstWhere((f) => f.libre);
-      final repo = app.reservasRepository;
-      expect(
-        repo.crear(
-          espacio: e,
-          usuario: u,
-          actividad: 'Fútbol',
-          inicio: f.inicio,
-          fin: f.fin,
-          asistentes: [u.nombre],
-        ),
-        isNull,
-      );
-      expect(
-        repo.crear(
-          espacio: e,
-          usuario: u,
-          actividad: 'Pádel',
-          inicio: f.inicio,
-          fin: f.fin,
-          asistentes: List.filled(5, u.nombre),
-        ),
-        isNull,
-      );
-      expect(
-        repo.crear(
-          espacio: e,
-          usuario: u,
-          actividad: 'Pádel',
-          inicio: f.inicio,
-          fin: f.fin,
-          asistentes: [u.nombre],
-          extras: [
-            const ServicioExtra(
-              nombre: 'Extra ajeno',
-              icono: 'x',
-              precioCentimos: 1,
-            ),
-          ],
-        ),
-        isNull,
-      );
-      final r = repo.crear(
-        espacio: e,
-        usuario: u,
+      final reserva = crear(
         actividad: 'Clases',
-        inicio: f.inicio,
-        fin: f.fin,
-        asistentes: [u.nombre],
-        extras: [
-          const ServicioExtra(
+        hasta: DateTime(2026, 11, 13, 17),
+        asistentes: ['Álex', 'Lucía', 'David', 'Sara'],
+        extras: const [
+          ServicioExtra(
             nombre: 'Alquiler de raquetas',
+            icono: 'x',
+            precioCentimos: 1,
+          ),
+          ServicioExtra(
+            nombre: 'Cesta de bolas',
             icono: 'x',
             precioCentimos: 1,
           ),
         ],
       )!;
-      expect(r.extras.single.precioUnitarioCentimos, 400);
-      expect(r.actividad, 'Clases');
+      expect(reserva.actividad, 'Clases');
+      expect(reserva.usuario.id, usuarios.actual!.id);
+      expect(reserva.tarifaHoraCentimos, 2400);
+      expect(reserva.subtotalAlquilerCentimos, 7200);
+      expect(reserva.subtotalExtrasCentimos, 700);
+      expect(reserva.extras.map((extra) => extra.cantidad), [1, 1]);
+      expect(reserva.totalCentimos, 7900);
+      expect(reservas.buscarPropia(reserva.id)!.totalCentimos, 7900);
     },
   );
-  test('Las instancias no comparten reservas ni opiniones globales', () {
-    final otra = AppDependencias(reloj: () => DateTime(2026, 11, 13, 8));
-    addTearDown(otra.dispose);
-    app.reservasRepository.cancelar('panoramica');
+
+  test('Rechaza actividades, aforo, nombres vacíos y extras no permitidos', () {
+    expect(crear(actividad: 'Fútbol'), isNull);
+    expect(crear(asistentes: []), isNull);
+    expect(crear(asistentes: List.filled(5, 'Álex')), isNull);
+    expect(crear(asistentes: [' ']), isNull);
+    expect(crear(extras: [central.servicios.first]), isNull);
     expect(
-      otra.reservasRepository.todas.first.estado,
-      EstadoReserva.confirmada,
+      crear(
+        extras: const [
+          ServicioExtra(nombre: 'Extra ajeno', icono: 'x', precioCentimos: 1),
+        ],
+      ),
+      isNull,
+    );
+    final raquetas = central.servicios.firstWhere(
+      (extra) => extra.nombre == 'Alquiler de raquetas',
+    );
+    expect(crear(extras: [raquetas, raquetas]), isNull);
+    expect(
+      crear(
+        extras: [
+          raquetas,
+          const ServicioExtra(
+            nombre: 'Alquiler de raquetas',
+            icono: 'otro',
+            precioCentimos: 2,
+          ),
+        ],
+      ),
+      isNull,
+    );
+    expect(reservas.todas, hasLength(2));
+  });
+
+  test('Al guardar vuelve a exigir futuro, horas enteras y el mismo día', () {
+    expect(crear(fechaActual: inicio), isNull);
+    expect(crear(fechaActual: inicio.add(const Duration(seconds: 1))), isNull);
+    expect(crear(desde: inicio.add(const Duration(minutes: 30))), isNull);
+    expect(crear(desde: inicio.add(const Duration(seconds: 1))), isNull);
+    expect(crear(desde: inicio.add(const Duration(milliseconds: 1))), isNull);
+    expect(crear(desde: inicio.add(const Duration(microseconds: 1))), isNull);
+    expect(crear(hasta: inicio.add(const Duration(minutes: 30))), isNull);
+    expect(crear(hasta: fin.add(const Duration(seconds: 1))), isNull);
+    expect(crear(hasta: inicio), isNull);
+    expect(crear(hasta: inicio.add(const Duration(days: 1))), isNull);
+    // Una hora completa dentro de la franja antigua de 90 minutos es válida.
+    expect(
+      crear(
+        desde: DateTime(2026, 11, 13, 12),
+        hasta: DateTime(2026, 11, 13, 13),
+      ),
+      isNotNull,
     );
   });
+
+  test(
+    'Solo la sesión actual crea, consulta y cancela sus propias reservas',
+    () {
+      final alex = usuarios.inicial;
+      final marta = usuarios.todos.firstWhere(
+        (usuario) => usuario.id != alex.id,
+      );
+      final deAlex = crear()!;
+      usuarios.iniciarSesion(marta);
+      expect(reservas.delUsuarioActual, isEmpty);
+      expect(reservas.proximas(), isEmpty);
+      expect(reservas.buscarPropia(deAlex.id), isNull);
+      expect(crear(usuario: alex), isNull);
+      reservas.cancelar(deAlex.id);
+      expect(reservas.todas.last.estado, EstadoReserva.confirmada);
+      // La disponibilidad tiene en cuenta a todos los usuarios.
+      expect(reservas.estaLibre(central.id, inicio, fin), isFalse);
+      final deMarta = crear(
+        usuario: marta,
+        desde: fin,
+        hasta: DateTime(2026, 11, 13, 16),
+      )!;
+      expect(reservas.delUsuarioActual.single.id, deMarta.id);
+      expect(reservas.proximas().single.usuario.id, marta.id);
+      usuarios.iniciarSesion(alex);
+      expect(reservas.buscarPropia(deMarta.id), isNull);
+      reservas.cancelar(deMarta.id);
+      expect(reservas.todas.last.estado, EstadoReserva.confirmada);
+      expect(reservas.todas.last.usuario.id, marta.id);
+      usuarios.cerrarSesion();
+      expect(reservas.buscarPropia(deAlex.id), isNull);
+      expect(crear(usuario: alex), isNull);
+      reservas.cancelar(deAlex.id);
+      expect(
+        reservas.todas.firstWhere((r) => r.id == deAlex.id).estado,
+        EstadoReserva.confirmada,
+      );
+    },
+  );
+
+  test(
+    'Las sesiones notifican cambios sin compartir estado con otras instancias',
+    () {
+      var avisos = 0;
+      reservas.addListener(() => avisos++);
+      usuarios.cerrarSesion();
+      expect(avisos, greaterThan(0));
+      final otraFuente = DatosSimuladosService(reloj: servicio.reloj);
+      final otrosUsuarios = UsuariosRepository(otraFuente);
+      final otrasReservas = ReservasRepository(
+        otraFuente,
+        EspaciosRepository(otraFuente),
+        otrosUsuarios,
+      );
+      addTearDown(() {
+        otrasReservas.dispose();
+        otrosUsuarios.dispose();
+        otraFuente.dispose();
+      });
+      usuarios.iniciarSesion(usuarios.inicial);
+      reservas.cancelar('panoramica');
+      expect(otrasReservas.todas.first.estado, EstadoReserva.confirmada);
+      expect(otrosUsuarios.actual, isNull);
+    },
+  );
 }

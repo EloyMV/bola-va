@@ -6,6 +6,7 @@ import 'package:proyecto/data/services/datos_demo.dart';
 import 'package:proyecto/main.dart';
 import 'package:proyecto/ui/acceso/ui/login_screen.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
+import 'package:proyecto/ui/core/app_version.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
@@ -38,7 +39,12 @@ void main() {
     expect(find.byType(CheckboxListTile), findsOneWidget);
     expect(find.textContaining('Ejemplo fijo'), findsNothing);
     expect(find.text('Sobre Bola Va'), findsOneWidget);
-    expect(find.text('Versión 1.1.0 · Compilación 2'), findsOneWidget);
+    expect(
+      find.text(
+        'Versión ${AppVersion.nombre} · Compilación ${AppVersion.compilacion}',
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -68,7 +74,22 @@ void main() {
       expect(navigatorKey.currentState!.canPop(), isTrue);
       await pulsar(tester, 'Cerrar sesión');
 
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await pulsar(tester, 'Cancelar');
+      expect(find.byType(PerfilScreen), findsOneWidget);
+      expect(datosPrueba.usuariosRepository.actual!.id, DatosDemo.usuario.id);
+      expect(navigatorKey.currentState!.canPop(), isTrue);
+      await pulsar(tester, 'Cerrar sesión');
+      await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
+      await tester.pumpAndSettle();
+
       expect(find.byType(LoginScreen), findsOneWidget);
+      for (final campo in tester.widgetList<TextField>(
+        find.byType(TextField),
+      )) {
+        expect(campo.controller!.text, isEmpty);
+      }
+      expect(datosPrueba.usuariosRepository.actual, isNull);
       expect(find.byKey(rutaAnterior, skipOffstage: false), findsNothing);
       expect(find.byType(PerfilScreen, skipOffstage: false), findsNothing);
       expect(find.byType(EspaciosScreen, skipOffstage: false), findsNothing);
@@ -86,19 +107,22 @@ void main() {
   );
 
   testWidgets(
-    'Las secciones comparten usuario y no acumulan rutas principales',
+    'Las secciones comparten usuario y conservan una raíz por sección',
     (tester) async {
+      datosPrueba.sesion.cerrar();
       await pumpApp(tester, const MyApp());
-      final campoCorreo = tester.widget<TextField>(
-        find.byType(TextField).first,
+      final campoIdentificador = tester.widget<TextFormField>(
+        find.byType(TextFormField).first,
       );
-      expect(campoCorreo.controller!.text, DatosDemo.usuario.correo);
+      expect(campoIdentificador.controller!.text, isEmpty);
 
+      await rellenarAcceso(tester);
       await pulsar(tester, 'Entrar');
       expect(find.textContaining(DatosDemo.usuario.nombre), findsOneWidget);
       await pulsar(tester, 'Perfil');
       expect(find.text(DatosDemo.usuario.nombre), findsOneWidget);
       expect(find.text(DatosDemo.usuario.correo), findsOneWidget);
+      expect(find.text('@${DatosDemo.usuario.nombreUsuario}'), findsOneWidget);
 
       for (final destino in [
         'Mis reservas',
@@ -121,8 +145,11 @@ void main() {
         expect(Navigator.of(tester.element(pantalla)).canPop(), isFalse);
       }
 
-      expect(find.byType(EspaciosScreen, skipOffstage: false), findsNothing);
-      expect(find.byType(MisReservasScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(EspaciosScreen, skipOffstage: false), findsOneWidget);
+      expect(
+        find.byType(MisReservasScreen, skipOffstage: false),
+        findsOneWidget,
+      );
       expect(find.text(DatosDemo.usuario.nombre), findsOneWidget);
       expect(find.text(DatosDemo.usuario.correo), findsOneWidget);
       expect(tester.takeException(), isNull);

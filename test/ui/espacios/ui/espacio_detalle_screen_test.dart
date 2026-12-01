@@ -44,9 +44,7 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('El botón de reserva abre el turno seleccionado', (
-    tester,
-  ) async {
+  testWidgets('El botón de reserva abre el turno seleccionado', (tester) async {
     await abrir(tester);
     final botones = find.widgetWithText(FilledButton, 'Reservar');
     expect(botones, findsOneWidget);
@@ -56,7 +54,7 @@ void main() {
     final formulario = tester.widget<NuevaReservaScreen>(
       find.byType(NuevaReservaScreen),
     );
-    expect(formulario.espacio!.id, 'central');
+    expect(formulario.espacioId, 'central');
     expect(formulario.turnoInicial, isNotNull);
     expect(tester.takeException(), isNull);
   });

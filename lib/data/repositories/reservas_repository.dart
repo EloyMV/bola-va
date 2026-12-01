@@ -5,6 +5,7 @@ import '../../domain/models/reserva.dart';
 import '../../domain/models/servicio_extra.dart';
 import '../../domain/models/servicio_contratado.dart';
 import '../../domain/models/usuario.dart';
+import '../../domain/validaciones/reglas_reserva.dart';
 import '../models/reserva_dto.dart';
 import '../services/datos_simulados_service.dart';
 import 'espacios_repository.dart';
@@ -13,41 +14,36 @@ import 'usuarios_repository.dart';
 class ReservasRepository extends ChangeNotifier {
   ReservasRepository(this.servicio, this.espacios, this.usuarios) {
     servicio.addListener(notifyListeners);
+    usuarios.addListener(notifyListeners);
   }
   final DatosSimuladosService servicio;
   final EspaciosRepository espacios;
   final UsuariosRepository usuarios;
   DateTime ahora() => servicio.reloj();
-  List<Reserva> get todas {
+  List<Reserva> get todas => List.unmodifiable(
+    servicio.obtenerReservas().map(
+      (dto) => dto.toDomain(
+        espacio: espacios.buscar(dto.espacioId)!,
+        usuario: usuarios.buscarPorId(dto.usuarioId)!,
+      ),
+    ),
+  );
+  List<Reserva> get delUsuarioActual {
     final usuario = usuarios.actual;
-    return List.unmodifiable(
-      servicio
-          .obtenerReservas()
-          .where((dto) => dto.usuarioId == usuario.id)
-          .map(
-            (dto) => dto.toDomain(
-              espacio: espacios.buscar(dto.espacioId)!,
-              usuario: usuario,
-            ),
-          ),
-    );
+    if (usuario == null) return const [];
+    return todas.where((reserva) => reserva.usuario.id == usuario.id).toList();
   }
 
-  /// Devuelve solo reservas que pertenecen a la cuenta de demostración activa.
   Reserva? buscarPropia(String id) {
-    final usuario = usuarios.actual;
-    for (final dto in servicio.obtenerReservas()) {
-      if (dto.id != id || dto.usuarioId != usuario.id) continue;
-      final espacio = espacios.buscar(dto.espacioId);
-      if (espacio == null) return null;
-      return dto.toDomain(espacio: espacio, usuario: usuario);
+    for (final reserva in delUsuarioActual) {
+      if (reserva.id == id) return reserva;
     }
     return null;
   }
 
   List<Reserva> proximas({DateTime? fechaActual}) {
     final ahora = fechaActual ?? this.ahora();
-    return todas
+    return delUsuarioActual
         .where(
           (r) =>
               r.estado != EstadoReserva.cancelada &&
@@ -65,12 +61,31 @@ class ReservasRepository extends ChangeNotifier {
         fin.isAfter(r.inicio),
   );
   bool estaLibre(String id, DateTime inicio, DateTime fin) {
-    if (!fin.isAfter(inicio) || espacios.buscar(id) == null) return false;
+    if (!fin.isAfter(inicio) ||
+        !ReglasReserva.mismoDia(inicio, fin) ||
+        espacios.buscar(id) == null ||
+        haySolapamiento(id, inicio, fin)) {
+      return false;
+    }
     final dia = servicio.disponibilidad(id, inicio).first.toDomain();
-    return dia.franjas.any(
-          (f) => f.libre && !inicio.isBefore(f.inicio) && !fin.isAfter(f.fin),
-        ) &&
-        !haySolapamiento(id, inicio, fin);
+    if (dia.franjas.any(
+      (franja) =>
+          !franja.libre &&
+          inicio.isBefore(franja.fin) &&
+          fin.isAfter(franja.inicio),
+    )) {
+      return false;
+    }
+    final libres = dia.franjas.where((franja) => franja.libre).toList()
+      ..sort((a, b) => a.inicio.compareTo(b.inicio));
+    var cubiertoHasta = inicio;
+    for (final franja in libres) {
+      if (!franja.fin.isAfter(cubiertoHasta)) continue;
+      if (franja.inicio.isAfter(cubiertoHasta)) return false;
+      cubiertoHasta = franja.fin;
+      if (!cubiertoHasta.isBefore(fin)) return true;
+    }
+    return false;
   }
 
   Reserva? crear({
@@ -84,25 +99,28 @@ class ReservasRepository extends ChangeNotifier {
     DateTime? fechaActual,
   }) {
     final pista = espacios.buscar(espacio.id);
+    final usuarioActual = usuarios.actual;
     if (pista == null ||
-        usuario.id != usuarios.actual.id ||
-        !pista.actividades.contains(actividad) ||
-        asistentes.isEmpty ||
-        asistentes.length > pista.capacidad ||
+        usuarioActual == null ||
+        usuario.id != usuarioActual.id ||
         asistentes.any((a) => a.trim().isEmpty) ||
-        inicio.isBefore(fechaActual ?? ahora()) ||
+        ReglasReserva.validar(
+          espacio: pista,
+          actividad: actividad,
+          inicio: inicio,
+          fin: fin,
+          asistentes: asistentes.length.toString(),
+          extras: extras,
+          ahora: fechaActual ?? ahora(),
+        ).isNotEmpty ||
         !estaLibre(pista.id, inicio, fin)) {
       return null;
     }
-    final nombres = extras.map((e) => e.nombre).toSet();
-    final elegidos = pista.servicios
-        .where((e) => e.precioCentimos != null && nombres.contains(e.nombre))
-        .toList();
-    if (elegidos.length != nombres.length) return null;
+    final elegidos = ReglasReserva.extrasCanonicos(pista, extras);
     final reserva = Reserva(
       id: servicio.siguienteId(),
       espacio: pista,
-      usuario: usuarios.actual,
+      usuario: usuarioActual,
       actividad: actividad,
       inicio: inicio,
       fin: fin,
@@ -114,7 +132,7 @@ class ReservasRepository extends ChangeNotifier {
   }
 
   void cancelar(String id) {
-    for (final reserva in todas) {
+    for (final reserva in delUsuarioActual) {
       if (reserva.id == id && reserva.estado != EstadoReserva.cancelada) {
         servicio.guardarReserva(
           ReservaDto.fromDomain(reserva.conEstado(EstadoReserva.cancelada)),
@@ -128,6 +146,7 @@ class ReservasRepository extends ChangeNotifier {
   @override
   void dispose() {
     servicio.removeListener(notifyListeners);
+    usuarios.removeListener(notifyListeners);
     super.dispose();
   }
 }

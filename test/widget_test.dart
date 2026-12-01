@@ -38,24 +38,33 @@ void usarMovilPequeno(WidgetTester tester) {
 
 void main() {
   setUp(prepararDatos);
-  testWidgets('La aplicación abre el login con la contraseña oculta', (
-    tester,
-  ) async {
-    await pumpApp(tester, const MyApp());
-    expect(find.text('Bola Va'), findsOneWidget);
-    expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Correo electrónico'), findsOneWidget);
-    expect(find.text('Contraseña'), findsOneWidget);
-    final campoClave = tester.widget<TextField>(find.byType(TextField).at(1));
-    expect(campoClave.obscureText, isTrue);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'La aplicación abre el acceso vacío con usuario o correo y contraseña oculta',
+    (tester) async {
+      datosPrueba.sesion.cerrar();
+      await pumpApp(tester, const MyApp());
+      expect(find.text('Bola Va'), findsOneWidget);
+      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(find.text('Usuario o correo'), findsOneWidget);
+      expect(find.text('Contraseña'), findsOneWidget);
+      final clave = tester.widget<TextField>(find.byType(TextField).at(1));
+      expect(clave.obscureText, isTrue);
+      for (final campo in tester.widgetList<TextField>(
+        find.byType(TextField),
+      )) {
+        expect(campo.controller!.text, isEmpty);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('El último espacio es accesible y abre su detalle', (
     tester,
   ) async {
     usarMovilPequeno(tester);
+    datosPrueba.sesion.cerrar();
     await pumpApp(tester, const MyApp());
+    await rellenarAcceso(tester);
     await tester.ensureVisible(find.text('Entrar'));
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();

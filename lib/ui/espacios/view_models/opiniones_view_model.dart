@@ -10,18 +10,23 @@ class OpinionesViewModel extends ChangeNotifier {
     repository.addListener(notifyListeners);
   }
   final Espacio espacio;
-  final Usuario usuario;
+  final Usuario? usuario;
   final ComentariosRepository repository;
   List<Comentario> get opiniones => repository.obtener(espacio);
   double get media => opiniones.isEmpty
       ? 0
       : opiniones.fold<int>(0, (s, c) => s + c.puntuacion) / opiniones.length;
   bool agregar(String texto, int puntuacion) {
-    if (texto.trim().isEmpty || puntuacion < 1 || puntuacion > 5) return false;
+    if (usuario == null ||
+        texto.trim().isEmpty ||
+        puntuacion < 1 ||
+        puntuacion > 5) {
+      return false;
+    }
     repository.agregar(
       espacio,
       Comentario(
-        autor: usuario.nombre,
+        autor: usuario!.nombre,
         fecha: repository.servicio.reloj(),
         texto: texto.trim(),
         puntuacion: puntuacion,

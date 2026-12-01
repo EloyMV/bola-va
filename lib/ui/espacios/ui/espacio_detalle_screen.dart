@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/espacio.dart';
 import '../../../domain/models/franja_disponibilidad.dart';
 import '../../core/aplicacion_scope.dart';
-import '../../core/destinos_app.dart';
 import '../../core/formatters/formatos.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/pagina_base.dart';
@@ -13,7 +11,6 @@ import '../../core/ui/estado_vacio.dart';
 import '../../core/ui/selector_disponibilidad.dart';
 import '../../core/ui/dato_etiqueta.dart';
 import '../../core/ui/navegacion_principal.dart';
-import '../../reservas/ui/nueva_reserva_screen.dart';
 import '../view_models/detalle_espacio_view_model.dart';
 import 'galeria_espacio.dart';
 import 'opiniones_espacio.dart';
@@ -70,8 +67,6 @@ class _DetalleState extends State<EspacioDetalleScreen> {
         listenable: vm!,
         builder: (context, child) => PaginaBase(
           titulo: espacio.nombre,
-          seccionActual: SeccionPrincipal.espacios,
-          mostrarAtras: true,
           desplazar: false,
           pestanas: const TabBar(
             isScrollable: true,
@@ -238,21 +233,7 @@ class _DetalleState extends State<EspacioDetalleScreen> {
   );
   Widget _reservar(Espacio espacio) => FilledButton.icon(
     onPressed: vm!.turno.libre
-        ? () {
-            final router = GoRouter.maybeOf(context);
-            if (router != null) {
-              router.push(DestinosApp.reservar(espacio.id), extra: vm!.turno);
-            } else {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => NuevaReservaScreen(
-                    espacio: espacio,
-                    turnoInicial: vm!.turno,
-                  ),
-                ),
-              );
-            }
-          }
+        ? () => abrirReserva(context, espacio.id, turnoInicial: vm!.turno)
         : null,
     icon: const Icon(Icons.event_available_outlined),
     label: const Text('Reservar'),

@@ -16,6 +16,24 @@ class DestinosApp {
   static String revisionReserva(String id) => '${reservar(id)}/revision';
   static String detalleReserva(String id) =>
       '/reservas/${Uri.encodeComponent(id)}';
+
+  static bool requiereSesion(String ruta) =>
+      RegExp(r'^/reservas(?:/[^/]+)?/?$').hasMatch(ruta) ||
+      RegExp(r'^/perfil/?$').hasMatch(ruta) ||
+      RegExp(r'^/espacios/[^/]+/reservar(?:/revision)?/?$').hasMatch(ruta);
+
+  static String destinoTrasAcceso(String? from) {
+    final destino = Uri.tryParse(from ?? '');
+    if (destino != null &&
+        !destino.hasScheme &&
+        !destino.hasAuthority &&
+        destino.fragment.isEmpty &&
+        destino.path.startsWith('/') &&
+        requiereSesion(destino.path)) {
+      return destino.toString();
+    }
+    return espacios;
+  }
 }
 
 /// Mantiene acceso a las pilas de cada sección para la navegación inferior.

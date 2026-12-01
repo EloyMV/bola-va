@@ -64,12 +64,14 @@ void main() {
   });
 
   testWidgets(
-    'La barra permite salir de un formulario sin conservar sus rutas',
+    'La barra descarta el formulario y conserva el detalle de la otra sección',
     (tester) async {
       vistaMovil(tester);
+      datosPrueba.sesion.cerrar();
       await pumpApp(tester, const MyApp());
       expect(find.byType(NavegacionPrincipal), findsNothing);
       expect(find.byType(AccesoPerfil), findsNothing);
+      await rellenarAcceso(tester);
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
       datosPrueba.espacios.seleccionarTurno(
@@ -86,7 +88,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NuevaReservaScreen), findsOneWidget);
 
+      final asistentes = find.byKey(const Key('asistentes'));
+      await tester.ensureVisible(asistentes);
+      await tester.enterText(asistentes, '2');
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Mis reservas'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.text('Seguir editando'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NuevaReservaScreen), findsOneWidget);
+      expect(tester.widget<TextFormField>(asistentes).controller!.text, '2');
+      await tester.tap(find.text('Mis reservas'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Descartar cambios'));
       await tester.pumpAndSettle();
       expect(find.byType(MisReservasScreen), findsOneWidget);
       expect(
@@ -95,7 +111,7 @@ void main() {
       );
       expect(
         find.byType(EspacioDetalleScreen, skipOffstage: false),
-        findsNothing,
+        findsOneWidget,
       );
       expect(
         Navigator.of(tester.element(find.byType(MisReservasScreen))).canPop(),
@@ -104,6 +120,14 @@ void main() {
 
       await tester.tap(find.text('Inicio'));
       await tester.pumpAndSettle();
+      expect(find.byType(EspacioDetalleScreen), findsOneWidget);
+      expect(
+        find.byType(NuevaReservaScreen, skipOffstage: false),
+        findsNothing,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(EspaciosScreen), findsOneWidget);
       await tester.tap(find.text('Inicio'));
       await tester.pumpAndSettle();
       expect(find.byType(EspaciosScreen, skipOffstage: false), findsOneWidget);
@@ -116,7 +140,17 @@ void main() {
       await tester.ensureVisible(find.text('Cerrar sesión'));
       await tester.tap(find.text('Cerrar sesión'));
       await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PerfilScreen), findsOneWidget);
+      expect(datosPrueba.usuariosRepository.actual, isNotNull);
+      await tester.tap(find.text('Cerrar sesión'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
+      await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
+      expect(datosPrueba.usuariosRepository.actual, isNull);
       expect(find.byType(PerfilScreen, skipOffstage: false), findsNothing);
       expect(find.byType(NavegacionPrincipal), findsNothing);
       expect(tester.takeException(), isNull);

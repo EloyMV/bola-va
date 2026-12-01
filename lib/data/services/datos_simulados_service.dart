@@ -15,15 +15,24 @@ class DatosSimuladosService extends ChangeNotifier {
   }
   final DateTime Function() reloj;
   late List<Map<String, Object?>> _espacios;
-  late Map<String, Object?> _usuario;
+  late List<Map<String, Object?>> _usuarios;
+  // Credenciales de esta sesión en memoria: nunca se incluyen en el DTO.
+  late Map<String, String> _contrasenas;
   late List<Map<String, Object?>> _reservas;
   late Map<String, List<Map<String, Object?>>> _comentarios;
   int _secuencia = 0;
+  int _secuenciaUsuarios = 0;
   void restablecer() {
     _espacios = DatosDemo.espacios
         .map((e) => EspacioDto.fromDomain(e).toMap())
         .toList();
-    _usuario = UsuarioDto.fromDomain(DatosDemo.usuario).toMap();
+    _usuarios = DatosDemo.usuarios
+        .map((u) => UsuarioDto.fromDomain(u).toMap())
+        .toList();
+    _contrasenas = {
+      for (final usuario in DatosDemo.usuarios)
+        usuario.id: DatosDemo.contrasenaInicial,
+    };
     _reservas = DatosDemo.reservasIniciales(reloj())
         .map((r) => ReservaDto.fromDomain(r).toMap())
         .toList();
@@ -34,12 +43,25 @@ class DatosSimuladosService extends ChangeNotifier {
             .toList(),
     };
     _secuencia = 0;
+    _secuenciaUsuarios = 0;
     notifyListeners();
   }
 
   List<EspacioDto> obtenerEspacios() =>
       _espacios.map(EspacioDto.fromMap).toList();
-  UsuarioDto obtenerUsuario() => UsuarioDto.fromMap(_usuario);
+  List<UsuarioDto> obtenerUsuarios() =>
+      _usuarios.map(UsuarioDto.fromMap).toList();
+  UsuarioDto obtenerUsuario() => obtenerUsuarios().first;
+  String siguienteUsuarioId() => 'usuario-${++_secuenciaUsuarios}';
+  void guardarUsuario(UsuarioDto usuario, {required String contrasena}) {
+    _contrasenas[usuario.id] = contrasena;
+    _usuarios.add(usuario.toMap());
+    notifyListeners();
+  }
+
+  bool comprobarContrasena(String usuarioId, String contrasena) =>
+      _contrasenas[usuarioId] == contrasena;
+
   List<ReservaDto> obtenerReservas() =>
       _reservas.map(ReservaDto.fromMap).toList();
   String siguienteId() => 'reserva-${++_secuencia}';

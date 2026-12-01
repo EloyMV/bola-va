@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../domain/models/franja_disponibilidad.dart';
+import '../../domain/models/usuario.dart';
 import '../acceso/ui/login_screen.dart';
 import '../acceso/ui/registro_screen.dart';
 import '../espacios/ui/espacio_detalle_screen.dart';
@@ -9,6 +10,8 @@ import '../espacios/ui/espacios_screen.dart';
 import '../perfil/ui/perfil_screen.dart';
 import '../reservas/ui/mis_reservas_screen.dart';
 import '../reservas/ui/nueva_reserva_screen.dart';
+import '../reservas/ui/revision_reserva_screen.dart';
+import '../reservas/view_models/nueva_reserva_view_model.dart';
 import 'app_dependencias.dart';
 import 'destinos_app.dart';
 
@@ -24,7 +27,7 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
 
     if (ruta == DestinosApp.acceso) {
       if (sesion.iniciada) {
-        return _destinoTrasAcceso(state.uri.queryParameters['from']);
+        return DestinosApp.destinoTrasAcceso(state.uri.queryParameters['from']);
       }
       return null;
     }
@@ -33,19 +36,29 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
       return DestinosApp.espacios;
     }
 
-    if (_requiereSesion(ruta) && !sesion.iniciada) {
+    if (DestinosApp.requiereSesion(ruta) && !sesion.iniciada) {
       if (sesion.bloquearRetornoTrasCierre) return DestinosApp.acceso;
+      sesion.solicitarDestino(
+        state.uri.toString(),
+        turno: state.extra is FranjaDisponibilidad
+            ? state.extra as FranjaDisponibilidad
+            : sesion.turnoPendiente,
+      );
       return Uri(
         path: DestinosApp.acceso,
         queryParameters: {'from': state.uri.toString()},
       ).toString();
     }
 
-    // La Parte 1 aún no crea borradores. Una revisión directa vuelve al
-    // formulario; la Parte 2 conectará aquí el borrador válido del usuario.
+    // Una URL no contiene el borrador. Solo se revisa la solicitud de la sesión.
     final revision = RegExp(r'^/espacios/([^/]+)/reservar/revision/?$')
         .firstMatch(ruta);
-    if (sesion.iniciada && revision != null) {
+    if (sesion.iniciada &&
+        revision != null &&
+        (state.extra is! NuevaReservaViewModel ||
+            !(state.extra as NuevaReservaViewModel).sesionValida ||
+            (state.extra as NuevaReservaViewModel).espacio.id !=
+                Uri.decodeComponent(revision.group(1)!))) {
       final idEspacio = Uri.decodeComponent(revision.group(1)!);
       return DestinosApp.reservar(idEspacio);
     }
@@ -55,7 +68,9 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
   routes: [
     GoRoute(
       path: DestinosApp.acceso,
-      builder: (context, state) => const LoginScreen(),
+      builder: (context, state) => LoginScreen(
+        usuarioCreado: state.extra is Usuario ? state.extra as Usuario : null,
+      ),
     ),
     GoRoute(
       path: DestinosApp.registro,
@@ -98,7 +113,7 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
                         }
                         final extra = state.extra;
                         return NuevaReservaScreen(
-                          espacio: espacio,
+                          espacioId: id,
                           turnoInicial: extra is FranjaDisponibilidad
                               ? extra
                               : null,
@@ -109,10 +124,16 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
                           path: 'revision',
                           builder: (context, state) {
                             final id = state.pathParameters['id']!;
-                            return dependencias.espaciosRepository.buscar(id) ==
-                                    null
-                                ? const EspacioNoEncontrado()
-                                : RevisionSinBorrador(idEspacio: id);
+                            if (dependencias.espaciosRepository.buscar(id) ==
+                                null) {
+                              return const EspacioNoEncontrado();
+                            }
+                            return RevisionReservaScreen(
+                              espacioId: id,
+                              viewModel: state.extra is NuevaReservaViewModel
+                                  ? state.extra as NuevaReservaViewModel
+                                  : null,
+                            );
                           },
                         ),
                       ],
@@ -136,7 +157,7 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
                         .buscarPropia(state.pathParameters['id']!);
                     return reserva == null
                         ? const ReservaNoDisponible()
-                        : ConfirmacionReservaScreen(reserva: reserva);
+                        : ConfirmacionReservaScreen(reservaId: reserva.id);
                   },
                 ),
               ],
@@ -157,27 +178,6 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
   errorBuilder: (context, state) =>
       PaginaNoEncontrada(ubicacion: state.uri.toString()),
 );
-
-bool _requiereSesion(String ruta) {
-  if (RegExp(r'^/reservas(?:/[^/]+)?/?$').hasMatch(ruta)) {
-    return true;
-  }
-  if (RegExp(r'^/perfil/?$').hasMatch(ruta)) return true;
-  return RegExp(r'^/espacios/[^/]+/reservar(?:/revision)?/?$').hasMatch(ruta);
-}
-
-String _destinoTrasAcceso(String? from) {
-  final destino = Uri.tryParse(from ?? '');
-  if (destino != null &&
-      !destino.hasScheme &&
-      !destino.hasAuthority &&
-      destino.fragment.isEmpty &&
-      destino.path.startsWith('/') &&
-      _requiereSesion(destino.path)) {
-    return destino.toString();
-  }
-  return DestinosApp.espacios;
-}
 
 class PaginaNoEncontrada extends StatelessWidget {
   const PaginaNoEncontrada({super.key, required this.ubicacion});

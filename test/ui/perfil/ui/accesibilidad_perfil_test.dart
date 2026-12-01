@@ -14,9 +14,18 @@ Future<void> pulsar(WidgetTester tester, Finder boton) async {
 }
 
 Future<void> abrirPerfil(WidgetTester tester) async {
+  datosPrueba.sesion.cerrar();
   await pumpApp(tester, const MyApp());
+  await rellenarAcceso(tester);
   await pulsar(tester, find.text('Entrar'));
   await pulsar(tester, find.text('Perfil'));
+}
+
+Future<void> cerrarSesion(WidgetTester tester) async {
+  await pulsar(tester, find.text('Cerrar sesión'));
+  expect(find.byType(AlertDialog), findsOneWidget);
+  await pulsar(tester, find.widgetWithText(FilledButton, 'Cerrar sesión'));
+  expect(datosPrueba.usuariosRepository.actual, isNull);
 }
 
 void restablecer() {
@@ -50,7 +59,7 @@ void main() {
   });
 
   testWidgets(
-    'Reducir efectos se aplica al acceso y restablecer respeta el sistema',
+    'La accesibilidad se retira del acceso y se recupera al volver al perfil',
     (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -65,21 +74,43 @@ void main() {
         ),
         isTrue,
       );
-      await pulsar(tester, find.text('Cerrar sesión'));
+      await cerrarSesion(tester);
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(
         MediaQuery.disableAnimationsOf(
           tester.element(find.byType(LoginScreen)),
         ),
-        isTrue,
+        isFalse,
+      );
+      expect(
+        MediaQuery.textScalerOf(tester.element(find.byType(LoginScreen)))
+            .scale(10),
+        closeTo(12, 0.001),
       );
 
+      await rellenarAcceso(tester);
       await pulsar(tester, find.text('Entrar'));
       await pulsar(tester, find.text('Perfil'));
+      expect(AppPreferencias.escalaTexto.value, 1.4);
+      expect(AppPreferencias.reducirEfectos.value, isTrue);
       await pulsar(tester, find.byKey(const Key('restablecer-accesibilidad')));
       final contexto = tester.element(find.byType(PerfilScreen));
       expect(MediaQuery.textScalerOf(contexto).scale(10), closeTo(12, 0.001));
       expect(MediaQuery.disableAnimationsOf(contexto), isFalse);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await cerrarSesion(tester);
+      final contextoAcceso = tester.element(find.byType(LoginScreen));
+      expect(AppPreferencias.reducirEfectos.value, isFalse);
+      expect(MediaQuery.disableAnimationsOf(contextoAcceso), isTrue);
+      expect(
+        MediaQuery.textScalerOf(contextoAcceso).scale(10),
+        closeTo(12, 0.001),
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -99,7 +130,7 @@ void main() {
       expect(find.text('Accesibilidad'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await pulsar(tester, find.byKey(const Key('restablecer-accesibilidad')));
-      await pulsar(tester, find.text('Cerrar sesión'));
+      await cerrarSesion(tester);
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

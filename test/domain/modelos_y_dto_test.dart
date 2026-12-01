@@ -7,6 +7,7 @@ import 'package:proyecto/ui/core/formatters/formatos.dart';
 import 'package:proyecto/domain/models/presupuesto_reserva.dart';
 import 'package:proyecto/domain/models/servicio_contratado.dart';
 import 'package:proyecto/domain/models/reserva.dart';
+import 'package:proyecto/domain/models/usuario.dart';
 import 'package:proyecto/data/models/espacio_dto.dart';
 import 'package:proyecto/data/models/reserva_dto.dart';
 import 'package:proyecto/data/models/usuario_dto.dart';
@@ -79,6 +80,12 @@ void main() {
       r.usuario.id,
     );
     expect(
+      UsuarioDto.fromMap(UsuarioDto.fromDomain(r.usuario).toMap())
+          .toDomain()
+          .nombreUsuario,
+      r.usuario.nombreUsuario,
+    );
+    expect(
       ComentarioDto.fromMap(ComentarioDto.fromDomain(e.opiniones.first).toMap())
           .toDomain()
           .texto,
@@ -128,6 +135,26 @@ void main() {
       () => dto.toDomain(espacio: e, usuario: r.usuario),
       throwsArgumentError,
     );
+  });
+  test('Usuario y su DTO conservan el alias sin incluir contraseñas', () {
+    const usuario = Usuario(
+      id: 'usuario-9',
+      nombreUsuario: 'lola.padel',
+      nombre: 'Lola Torres',
+      correo: 'lola@bolava.es',
+      iniciales: 'LT',
+    );
+    final mapa = UsuarioDto.fromDomain(usuario).toMap();
+    expect(mapa.keys.toSet(), {
+      'id',
+      'nombreUsuario',
+      'nombre',
+      'correo',
+      'iniciales',
+    });
+    expect(UsuarioDto.fromMap(mapa).toDomain().nombreUsuario, 'lola.padel');
+    mapa.remove('nombreUsuario');
+    expect(UsuarioDto.fromMap(mapa).toDomain().nombreUsuario, 'usuario-9');
   });
   test('La versión mostrada coincide con pubspec.yaml', () {
     expect(

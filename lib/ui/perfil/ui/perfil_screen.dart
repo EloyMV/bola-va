@@ -7,6 +7,7 @@ import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/pagina_base.dart';
 import '../../core/ui/navegacion_principal.dart';
 import '../../core/ui/seccion_contenido.dart';
+import '../../core/ui/estado_vacio.dart';
 import 'accesibilidad_perfil.dart';
 import 'preferencias_perfil.dart';
 import 'tarjeta_usuario.dart';
@@ -19,6 +20,26 @@ class PerfilScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final usuario = AplicacionScope.of(context).perfil.usuario;
+    if (usuario == null && contenido == null) {
+      return PaginaBase(
+        titulo: 'Perfil',
+        child: Column(
+          children: [
+            const EstadoVacio(
+              icono: Icons.account_circle_outlined,
+              titulo: 'Inicia sesión para ver tu perfil',
+              mensaje: 'Puedes explorar las pistas antes de entrar.',
+            ),
+            FilledButton(
+              onPressed: () =>
+                  abrirAcceso(context, destinoPendiente: '/perfil'),
+              child: const Text('Iniciar sesión'),
+            ),
+          ],
+        ),
+      );
+    }
     return PaginaBase(
       titulo: 'Perfil y ajustes',
       subtitulo: 'Tu cuenta, tus preferencias y la próxima partida.',
@@ -32,9 +53,7 @@ class PerfilScreen extends StatelessWidget {
                   final cuenta = Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TarjetaUsuario(
-                        usuario: AplicacionScope.of(context).perfil.usuario,
-                      ),
+                      TarjetaUsuario(usuario: usuario!),
                       const SizedBox(height: AppEspaciado.lg),
                       _actividad(context),
                     ],

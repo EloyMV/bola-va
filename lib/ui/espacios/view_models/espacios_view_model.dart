@@ -23,6 +23,7 @@ class EspaciosViewModel extends ChangeNotifier {
       referencia.day,
     );
     reservas.addListener(notifyListeners);
+    usuarios.addListener(notifyListeners);
   }
   final EspaciosRepository catalogo;
   final DisponibilidadRepository disponibilidad;
@@ -32,7 +33,8 @@ class EspaciosViewModel extends ChangeNotifier {
   late DateTime fechaSeleccionada;
   int indiceTurno = 0;
   List<Espacio> get espacios => catalogo.todos;
-  String get nombreUsuario => usuarios.actual.nombre;
+  Espacio? buscar(String id) => catalogo.buscar(id);
+  String get nombreUsuario => usuarios.actual?.nombre ?? '';
   List<DisponibilidadDia> get semana => disponibilidad.disponibilidadSemana(
     espacios.first.id,
     referencia: referencia,
@@ -58,6 +60,7 @@ class EspaciosViewModel extends ChangeNotifier {
   @override
   void dispose() {
     reservas.removeListener(notifyListeners);
+    usuarios.removeListener(notifyListeners);
     super.dispose();
   }
 }
