@@ -8,6 +8,7 @@ import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/core/ui/navegacion_principal.dart';
 import 'package:proyecto/ui/espacios/ui/espacio_detalle_screen.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
+import 'package:proyecto/ui/inicio/ui/inicio_screen.dart';
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
 import 'package:proyecto/ui/reservas/ui/nueva_reserva_screen.dart';
@@ -54,6 +55,7 @@ void main() {
     expect(tester.getRect(find.byKey(const Key('barra-inferior'))), barra);
     expect(find.text('Perfil').hitTestable(), findsOneWidget);
     expect(find.text('Inicio').hitTestable(), findsOneWidget);
+    expect(find.text('Explorar').hitTestable(), findsOneWidget);
     expect(find.text('Mis reservas').hitTestable(), findsOneWidget);
     expect(
       tester.getRect(find.byKey(finalContenido)).bottom,
@@ -73,6 +75,16 @@ void main() {
       expect(find.byType(AccesoPerfil), findsNothing);
       await rellenarAcceso(tester);
       await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(InicioScreen), findsOneWidget);
+      expect(find.text('Perfil').hitTestable(), findsOneWidget);
+      expect(
+        find.widgetWithText(TextButton, 'Inicio').hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.text('Explorar').hitTestable(), findsOneWidget);
+      expect(find.text('Mis reservas').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Explorar'));
       await tester.pumpAndSettle();
       datosPrueba.espacios.seleccionarTurno(
         datosPrueba.espacios.turnos.indexWhere((f) => f.libre),
@@ -120,6 +132,10 @@ void main() {
 
       await tester.tap(find.text('Inicio'));
       await tester.pumpAndSettle();
+      expect(find.byType(InicioScreen), findsOneWidget);
+      expect(find.byType(EspacioDetalleScreen), findsNothing);
+      await tester.tap(find.text('Explorar'));
+      await tester.pumpAndSettle();
       expect(find.byType(EspacioDetalleScreen), findsOneWidget);
       expect(
         find.byType(NuevaReservaScreen, skipOffstage: false),
@@ -128,7 +144,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(EspaciosScreen), findsOneWidget);
-      await tester.tap(find.text('Inicio'));
+      await tester.tap(find.text('Explorar'));
       await tester.pumpAndSettle();
       expect(find.byType(EspaciosScreen, skipOffstage: false), findsOneWidget);
       expect(
@@ -179,6 +195,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Perfil').hitTestable(), findsOneWidget);
       expect(find.text('Inicio').hitTestable(), findsOneWidget);
+      expect(find.text('Explorar').hitTestable(), findsOneWidget);
       expect(find.text('Mis reservas').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     }

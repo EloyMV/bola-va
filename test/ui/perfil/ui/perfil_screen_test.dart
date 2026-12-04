@@ -8,6 +8,7 @@ import 'package:proyecto/ui/acceso/ui/login_screen.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/core/app_version.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
+import 'package:proyecto/ui/inicio/ui/inicio_screen.dart';
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
 
@@ -127,6 +128,7 @@ void main() {
       for (final destino in [
         'Mis reservas',
         'Inicio',
+        'Explorar',
         'Perfil',
         'Inicio',
         'Mis reservas',
@@ -135,6 +137,8 @@ void main() {
         await pulsar(tester, destino);
         Finder pantalla;
         if (destino == 'Inicio') {
+          pantalla = find.byType(InicioScreen);
+        } else if (destino == 'Explorar') {
           pantalla = find.byType(EspaciosScreen);
         } else if (destino == 'Mis reservas') {
           pantalla = find.byType(MisReservasScreen);
@@ -145,6 +149,7 @@ void main() {
         expect(Navigator.of(tester.element(pantalla)).canPop(), isFalse);
       }
 
+      expect(find.byType(InicioScreen, skipOffstage: false), findsOneWidget);
       expect(find.byType(EspaciosScreen, skipOffstage: false), findsOneWidget);
       expect(
         find.byType(MisReservasScreen, skipOffstage: false),

@@ -34,10 +34,10 @@ void main() {
         find.byType(SelectorDisponibilidad),
       );
       expect(selector.dias, hasLength(7));
-      expect(find.text('Aforo'), findsNothing);
+      expect(find.text('Aforo'), findsOneWidget);
       await tester.tap(find.text('Información'));
       await tester.pumpAndSettle();
-      expect(find.text('Aforo'), findsOneWidget);
+      expect(find.text('Condiciones de uso'), findsOneWidget);
       await tester.tap(find.text('Opiniones'));
       await tester.pumpAndSettle();
       expect(find.text('Añadir una opinión'), findsOneWidget);

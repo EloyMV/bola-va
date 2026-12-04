@@ -6,6 +6,7 @@ class DestinosApp {
 
   static const acceso = '/acceso';
   static const registro = '/registro';
+  static const inicio = '/inicio';
   static const espacios = '/espacios';
   static const reservas = '/reservas';
   static const perfil = '/perfil';
@@ -32,7 +33,7 @@ class DestinosApp {
         requiereSesion(destino.path)) {
       return destino.toString();
     }
-    return espacios;
+    return inicio;
   }
 }
 

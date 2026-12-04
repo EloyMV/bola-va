@@ -7,6 +7,7 @@ import '../acceso/ui/login_screen.dart';
 import '../acceso/ui/registro_screen.dart';
 import '../espacios/ui/espacio_detalle_screen.dart';
 import '../espacios/ui/espacios_screen.dart';
+import '../inicio/ui/inicio_screen.dart';
 import '../perfil/ui/perfil_screen.dart';
 import '../reservas/ui/mis_reservas_screen.dart';
 import '../reservas/ui/nueva_reserva_screen.dart';
@@ -33,7 +34,7 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
     }
 
     if (ruta == DestinosApp.registro && sesion.iniciada) {
-      return DestinosApp.espacios;
+      return DestinosApp.inicio;
     }
 
     if (DestinosApp.requiereSesion(ruta) && !sesion.iniciada) {
@@ -80,6 +81,14 @@ GoRouter crearAppRutas(AppDependencias dependencias) => GoRouter(
       builder: (context, state, navigationShell) =>
           NavegacionAplicacion(shell: navigationShell, child: navigationShell),
       branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: DestinosApp.inicio,
+              builder: (context, state) => const InicioScreen(),
+            ),
+          ],
+        ),
         StatefulShellBranch(
           routes: [
             GoRoute(

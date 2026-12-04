@@ -7,6 +7,7 @@ import 'package:proyecto/ui/acceso/ui/login_screen.dart';
 import 'package:proyecto/ui/acceso/ui/registro_screen.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
+import 'package:proyecto/ui/inicio/ui/inicio_screen.dart';
 
 Future<void> pulsar(WidgetTester tester, String texto) async {
   final boton = find.text(texto).last;
@@ -89,11 +90,9 @@ void main() {
       );
       await tester.enterText(find.byType(TextFormField).at(1), 'padel1234');
       await pulsar(tester, 'Entrar');
-      expect(find.byType(EspaciosScreen), findsOneWidget);
+      expect(find.byType(InicioScreen), findsOneWidget);
       expect(datosPrueba.sesion.usuario!.id, usuario.id);
-      final navigator = Navigator.of(
-        tester.element(find.byType(EspaciosScreen)),
-      );
+      final navigator = Navigator.of(tester.element(find.byType(InicioScreen)));
       expect(navigator.canPop(), isFalse);
       expect(await navigator.maybePop(), isFalse);
     },
@@ -110,7 +109,7 @@ void main() {
       expect(datosPrueba.sesion.iniciada, isFalse);
       await tester.enterText(find.byType(TextFormField).at(1), 'padel1234');
       await pulsar(tester, 'Entrar');
-      expect(find.byType(EspaciosScreen), findsOneWidget);
+      expect(find.byType(InicioScreen), findsOneWidget);
       expect(datosPrueba.sesion.usuario!.nombreUsuario, 'alex');
     },
   );
@@ -204,7 +203,7 @@ void main() {
     await tester.showKeyboard(find.byType(TextFormField).last);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.byType(EspaciosScreen), findsOneWidget);
+    expect(find.byType(InicioScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

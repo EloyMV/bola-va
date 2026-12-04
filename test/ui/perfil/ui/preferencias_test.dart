@@ -14,7 +14,7 @@ import 'package:proyecto/ui/core/theme/app_preferencias.dart';
 
 import 'package:proyecto/ui/core/ui/reserva_tarjeta.dart';
 
-import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
+import 'package:proyecto/ui/inicio/ui/inicio_screen.dart';
 
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 
@@ -72,7 +72,7 @@ Future<void> abrirPerfil(WidgetTester tester) async {
 }
 
 Future<void> prepararReserva(WidgetTester tester) async {
-  await pulsar(tester, 'Inicio');
+  await pulsar(tester, 'Explorar');
 
   final catalogo = datosPrueba.espacios;
   for (final dia in catalogo.semana) {
@@ -303,7 +303,7 @@ void main() {
     await pulsar(tester, 'Inicio');
 
     expect(
-      Theme.of(tester.element(find.byType(EspaciosScreen))).brightness,
+      Theme.of(tester.element(find.byType(InicioScreen))).brightness,
 
       Brightness.dark,
     );

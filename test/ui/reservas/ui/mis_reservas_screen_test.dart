@@ -6,6 +6,7 @@ import 'package:proyecto/domain/models/reserva.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/core/ui/espacio_tarjeta.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
+import 'package:proyecto/ui/inicio/ui/inicio_screen.dart';
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
 
@@ -217,7 +218,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Permite navegar desde reservas a Inicio y Perfil', (
+  testWidgets('Permite navegar desde reservas a Inicio, Explorar y Perfil', (
     tester,
   ) async {
     await pumpApp(
@@ -230,8 +231,10 @@ void main() {
 
     await tester.tap(find.text('Inicio'));
     await tester.pumpAndSettle();
+    expect(find.byType(InicioScreen), findsOneWidget);
+    await tester.tap(find.text('Explorar'));
+    await tester.pumpAndSettle();
     expect(find.byType(EspaciosScreen), findsOneWidget);
-    expect(find.text('Pistas de pádel'), findsOneWidget);
 
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();

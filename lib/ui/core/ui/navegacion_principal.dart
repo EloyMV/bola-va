@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../espacios/ui/espacios_screen.dart';
+import '../../inicio/ui/inicio_screen.dart';
 import '../../perfil/ui/perfil_screen.dart';
 import '../../reservas/ui/mis_reservas_screen.dart';
 import '../../reservas/ui/nueva_reserva_screen.dart';
 import '../../espacios/ui/espacio_detalle_screen.dart';
 import '../../acceso/ui/login_screen.dart';
 import '../../../domain/models/franja_disponibilidad.dart';
+import '../../../domain/models/espacio.dart';
 import '../aplicacion_scope.dart';
 import '../destinos_app.dart';
 import '../theme/app_bordes.dart';
@@ -15,7 +17,7 @@ import '../theme/app_colores.dart';
 import '../theme/app_espaciado.dart';
 import 'proteccion_formulario.dart';
 
-enum SeccionPrincipal { espacios, reservas, perfil }
+enum SeccionPrincipal { inicio, espacios, reservas, perfil }
 
 /// Abre una sección principal y retira detalles o formularios anteriores.
 Future<void> abrirSeccionPrincipal(
@@ -25,14 +27,17 @@ Future<void> abrirSeccionPrincipal(
   if (!await confirmarSalidaFormulario(context) || !context.mounted) return;
   final sesion = AplicacionScope.of(context).sesion;
   final ruta = switch (seccion) {
-    SeccionPrincipal.espacios => '/espacios',
-    SeccionPrincipal.reservas => '/reservas',
-    SeccionPrincipal.perfil => '/perfil',
+    SeccionPrincipal.inicio => DestinosApp.inicio,
+    SeccionPrincipal.espacios => DestinosApp.espacios,
+    SeccionPrincipal.reservas => DestinosApp.reservas,
+    SeccionPrincipal.perfil => DestinosApp.perfil,
   };
   final router = GoRouter.maybeOf(context);
   if (router != null) {
     final navegacion = NavegacionAplicacion.maybeOf(context);
-    if (seccion != SeccionPrincipal.espacios && !sesion.iniciada) {
+    if ((seccion == SeccionPrincipal.reservas ||
+            seccion == SeccionPrincipal.perfil) &&
+        !sesion.iniciada) {
       await abrirAcceso(context, destinoPendiente: ruta);
       return;
     }
@@ -45,22 +50,30 @@ Future<void> abrirSeccionPrincipal(
         router.go(DestinosApp.detalleEspacio(segmentos[1]));
         await WidgetsBinding.instance.endOfFrame;
       }
-      navegacion.shell.goBranch(switch (seccion) {
-        SeccionPrincipal.espacios => 0,
-        SeccionPrincipal.reservas => 1,
-        SeccionPrincipal.perfil => 2,
-      });
+      final indice = switch (seccion) {
+        SeccionPrincipal.inicio => 0,
+        SeccionPrincipal.espacios => 1,
+        SeccionPrincipal.reservas => 2,
+        SeccionPrincipal.perfil => 3,
+      };
+      navegacion.shell.goBranch(
+        indice,
+        initialLocation: indice == navegacion.shell.currentIndex,
+      );
     } else {
       router.go(ruta);
     }
     return;
   }
-  if (seccion != SeccionPrincipal.espacios && !sesion.iniciada) {
+  if ((seccion == SeccionPrincipal.reservas ||
+          seccion == SeccionPrincipal.perfil) &&
+      !sesion.iniciada) {
     sesion.solicitarDestino(ruta);
     _sustituir(context, const LoginScreen(), '/acceso');
     return;
   }
   final destino = switch (seccion) {
+    SeccionPrincipal.inicio => const InicioScreen(),
     SeccionPrincipal.espacios => const EspaciosScreen(),
     SeccionPrincipal.reservas => const MisReservasScreen(),
     SeccionPrincipal.perfil => const PerfilScreen(),
@@ -98,6 +111,29 @@ Future<void> explorarEspacios(
     return;
   }
   _sustituir(context, const EspaciosScreen(), '/espacios');
+}
+
+/// El mismo detalle se abre desde Inicio y desde el catálogo.
+void abrirDetalleEspacio(
+  BuildContext context,
+  Espacio espacio, {
+  FranjaDisponibilidad? turnoInicial,
+}) {
+  final ruta = DestinosApp.detalleEspacio(espacio.id);
+  final router = GoRouter.maybeOf(context);
+  if (router != null) {
+    // El detalle pertenece a Explorar, también si se llega desde un carrusel.
+    // Su pila queda formada por el catálogo y la pista, sin mezclar ramas.
+    router.go(ruta, extra: turnoInicial);
+    return;
+  }
+  Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      settings: RouteSettings(name: ruta),
+      builder: (_) =>
+          EspacioDetalleScreen(espacio: espacio, turnoInicial: turnoInicial),
+    ),
+  );
 }
 
 Future<void> abrirAcceso(
@@ -168,7 +204,7 @@ void completarAcceso(BuildContext context) {
   final ruta =
       sesion.destinoPendiente ??
       (router == null
-          ? DestinosApp.espacios
+          ? DestinosApp.inicio
           : DestinosApp.destinoTrasAcceso(
               GoRouterState.of(context).uri.queryParameters['from'],
             ));
@@ -210,8 +246,10 @@ void completarAcceso(BuildContext context) {
       EspacioDetalleScreen(espacio: dependencias.espacios.buscar(partes[1])),
       ruta,
     );
-  } else {
+  } else if (ruta == DestinosApp.espacios) {
     _sustituir(context, const EspaciosScreen(), '/espacios');
+  } else {
+    _sustituir(context, const InicioScreen(), DestinosApp.inicio);
   }
 }
 
@@ -294,18 +332,26 @@ class NavegacionPrincipal extends StatelessWidget {
           child: Center(
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppEspaciado.anchoFormulario,
-              ),
+              constraints: const BoxConstraints(maxWidth: 620),
               child: Row(
                 children: [
                   Expanded(
                     child: _boton(
                       context,
-                      destino: SeccionPrincipal.espacios,
+                      destino: SeccionPrincipal.inicio,
                       texto: 'Inicio',
                       icono: Icons.home_outlined,
                       iconoSeleccionado: Icons.home,
+                    ),
+                  ),
+                  const SizedBox(width: AppEspaciado.sm),
+                  Expanded(
+                    child: _boton(
+                      context,
+                      destino: SeccionPrincipal.espacios,
+                      texto: 'Explorar',
+                      icono: Icons.sports_tennis_outlined,
+                      iconoSeleccionado: Icons.sports_tennis,
                     ),
                   ),
                   const SizedBox(width: AppEspaciado.sm),
@@ -346,7 +392,7 @@ class NavegacionPrincipal extends StatelessWidget {
       selected: seleccionado,
       child: TextButton(
         onPressed: () {
-          if (!seleccionado) abrirSeccionPrincipal(context, destino);
+          abrirSeccionPrincipal(context, destino);
         },
         style:
             TextButton.styleFrom(
@@ -363,7 +409,7 @@ class NavegacionPrincipal extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppBordes.grande),
               ),
               padding: const EdgeInsets.symmetric(
-                horizontal: AppEspaciado.sm,
+                horizontal: AppEspaciado.xxs,
                 vertical: AppEspaciado.sm,
               ),
               minimumSize: const Size(48, 48),

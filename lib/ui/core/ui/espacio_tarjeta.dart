@@ -24,6 +24,7 @@ class EspacioTarjeta extends StatelessWidget {
     this.detalle,
     this.disponible,
     this.onTap,
+    this.compacta = false,
   }) : assert(espacio != null || nombre != null),
        assert(espacio != null || ubicacion != null);
 
@@ -37,6 +38,9 @@ class EspacioTarjeta extends StatelessWidget {
   final String? detalle;
   final bool? disponible;
   final VoidCallback? onTap;
+
+  /// La portada conserva los datos principales sin repetir la ficha completa.
+  final bool compacta;
 
   @override
   Widget build(BuildContext context) {
@@ -68,10 +72,12 @@ class EspacioTarjeta extends StatelessWidget {
               if (imagenVisible != null)
                 Stack(
                   children: [
-                    EspacioImagen(
-                      imagenUrl: imagenVisible,
-                      etiqueta: nombreVisible,
-                      altura: 196,
+                    AspectRatio(
+                      aspectRatio: 16 / 10,
+                      child: EspacioImagen(
+                        imagenUrl: imagenVisible,
+                        etiqueta: nombreVisible,
+                      ),
                     ),
                     Positioned(
                       left: AppEspaciado.sm,
@@ -136,7 +142,7 @@ class EspacioTarjeta extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (detalleVisible != null) ...[
+                    if (!compacta && detalleVisible != null) ...[
                       const SizedBox(height: AppEspaciado.sm),
                       Text(
                         detalleVisible,
@@ -176,42 +182,43 @@ class EspacioTarjeta extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: AppEspaciado.sm),
+                      if (!compacta) const SizedBox(height: AppEspaciado.sm),
                     ],
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppEspaciado.md,
-                      runSpacing: AppEspaciado.xs,
-                      children: [
-                        if (capacidadVisible != null)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.groups_outlined,
-                                size: 20,
-                                color: tema.colorScheme.primary,
-                              ),
-                              const SizedBox(width: AppEspaciado.xs),
-                              Flexible(
-                                child: Text(
-                                  'Hasta $capacidadVisible jugadores',
-                                  style: tema.textTheme.bodyMedium?.copyWith(
-                                    color: tema.colorScheme.onSurfaceVariant,
+                    if (!compacta)
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppEspaciado.md,
+                        runSpacing: AppEspaciado.xs,
+                        children: [
+                          if (capacidadVisible != null)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.groups_outlined,
+                                  size: 20,
+                                  color: tema.colorScheme.primary,
+                                ),
+                                const SizedBox(width: AppEspaciado.xs),
+                                Flexible(
+                                  child: Text(
+                                    'Hasta $capacidadVisible jugadores',
+                                    style: tema.textTheme.bodyMedium?.copyWith(
+                                      color: tema.colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        if (imagenVisible == null)
-                          _EstadoPista(
-                            disponible: disponibleVisible,
-                            color: colorEstado,
-                          ),
-                      ],
-                    ),
-                    if (actividadesVisibles.isNotEmpty) ...[
+                              ],
+                            ),
+                          if (imagenVisible == null)
+                            _EstadoPista(
+                              disponible: disponibleVisible,
+                              color: colorEstado,
+                            ),
+                        ],
+                      ),
+                    if (!compacta && actividadesVisibles.isNotEmpty) ...[
                       const SizedBox(height: AppEspaciado.sm),
                       Wrap(
                         spacing: AppEspaciado.xs,

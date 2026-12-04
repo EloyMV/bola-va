@@ -14,7 +14,9 @@ import '../../core/ui/dato_etiqueta.dart';
 import '../../core/ui/navegacion_principal.dart';
 import '../view_models/detalle_espacio_view_model.dart';
 import 'galeria_espacio.dart';
+import 'opciones_espacio.dart';
 import 'opiniones_espacio.dart';
+import 'resumen_espacio.dart';
 
 class EspacioDetalleScreen extends StatefulWidget {
   const EspacioDetalleScreen({
@@ -58,7 +60,7 @@ class _DetalleState extends State<EspacioDetalleScreen> {
             const EstadoVacio(
               icono: Icons.info_outline,
               titulo: 'Información del espacio',
-              mensaje: 'Selecciona una pista en Inicio.',
+              mensaje: 'Selecciona una pista en Explorar.',
             ),
       );
     }
@@ -68,6 +70,8 @@ class _DetalleState extends State<EspacioDetalleScreen> {
         listenable: vm!,
         builder: (context, child) => PaginaBase(
           titulo: espacio.nombre,
+          seccionActual: SeccionPrincipal.espacios,
+          mostrarAtras: true,
           desplazar: false,
           pestanas: TabBar(
             isScrollable: true,
@@ -89,21 +93,35 @@ class _DetalleState extends State<EspacioDetalleScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Disponibilidad · próximos 7 días',
-                          style: Theme.of(context).textTheme.titleLarge,
+                        LayoutBuilder(
+                          builder: (context, constraints) => GaleriaEspacio(
+                            espacio: espacio,
+                            altura: (constraints.maxWidth * 0.62).clamp(
+                              180.0,
+                              360.0,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: AppEspaciado.sm),
-                        SelectorDisponibilidad(
-                          dias: vm!.semana,
-                          fecha: vm!.fechaSeleccionada,
-                          turnos: vm!.turnos,
-                          turno: vm!.turno,
-                          onDia: vm!.seleccionarDia,
-                          onTurno: vm!.seleccionarTurno,
-                        ),
+                        ResumenEspacio(espacio: espacio),
                         const SizedBox(height: AppEspaciado.md),
-                        GaleriaEspacio(espacio: espacio, altura: 180),
+                        if (espacio.actividades.isNotEmpty ||
+                            espacio.servicios.isNotEmpty) ...[
+                          OpcionesEspacio(espacio: espacio),
+                          const SizedBox(height: AppEspaciado.md),
+                        ],
+                        SeccionContenido(
+                          titulo: 'Disponibilidad · próximos 7 días',
+                          icono: Icons.calendar_month_outlined,
+                          child: SelectorDisponibilidad(
+                            dias: vm!.semana,
+                            fecha: vm!.fechaSeleccionada,
+                            turnos: vm!.turnos,
+                            turno: vm!.turno,
+                            onDia: vm!.seleccionarDia,
+                            onTurno: vm!.seleccionarTurno,
+                          ),
+                        ),
                         const SizedBox(height: AppEspaciado.md),
                         SeccionContenido(
                           titulo: 'Tu próximo partido',
@@ -116,9 +134,6 @@ class _DetalleState extends State<EspacioDetalleScreen> {
                               ),
                               Text(
                                 'Duración: ${formatearDuracion(vm!.turno.duracion)}',
-                              ),
-                              Text(
-                                '${formatearPrecio(espacio.tarifaHoraCentimos)} €/hora',
                               ),
                               Text(
                                 vm!.turno.libre ? 'Turno disponible' : 'Este turno está ocupado. Selecciona otro horario.',
@@ -138,44 +153,7 @@ class _DetalleState extends State<EspacioDetalleScreen> {
                         SeccionContenido(
                           titulo: 'Descripción',
                           icono: Icons.sports_tennis,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(espacio.descripcion),
-                              const SizedBox(height: 12),
-                              DatoEtiqueta(
-                                etiqueta: 'Ubicación',
-                                valor: espacio.ubicacion,
-                              ),
-                              DatoEtiqueta(
-                                etiqueta: 'Aforo',
-                                valor: '${espacio.capacidad} jugadores',
-                              ),
-                              DatoEtiqueta(
-                                etiqueta: 'Actividades admitidas',
-                                valor: espacio.actividades.join(' · '),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        SeccionContenido(
-                          titulo: 'Equipamiento y servicios',
-                          icono: Icons.sports_outlined,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              for (final servicio in espacio.servicios)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 6,
-                                  ),
-                                  child: Text(
-                                    '${servicio.nombre} · ${servicio.precioCentimos == null ? 'Incluido' : '${formatearPrecio(servicio.precioCentimos!)} € por reserva'}',
-                                  ),
-                                ),
-                            ],
-                          ),
+                          child: Text(espacio.descripcion),
                         ),
                         const SizedBox(height: 16),
                         SeccionContenido(

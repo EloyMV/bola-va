@@ -11,6 +11,7 @@ import 'package:proyecto/ui/core/ui/pagina_base.dart';
 import 'package:proyecto/ui/core/ui/reserva_tarjeta.dart';
 import 'package:proyecto/ui/espacios/ui/espacio_detalle_screen.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
+import 'package:proyecto/ui/inicio/ui/inicio_screen.dart';
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
 import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
 import 'package:proyecto/ui/reservas/ui/nueva_reserva_screen.dart';
@@ -68,6 +69,9 @@ void main() {
     await tester.ensureVisible(find.text('Entrar'));
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
+    expect(find.byType(InicioScreen), findsOneWidget);
+    await tester.tap(find.text('Explorar'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Elige día y hora'), findsNothing);
     const tarjetaFinal = ValueKey<String>('espacio-card-pro');
@@ -86,21 +90,20 @@ void main() {
 
     await tester.tap(find.byKey(tarjetaFinal));
     await tester.pumpAndSettle();
-    expect(find.text('Pista Pro'), findsOneWidget);
-    await tester.tap(find.text('Información'));
-    await tester.pumpAndSettle();
+    expect(find.text('Pista Pro'), findsWidgets);
     expect(find.text('Aforo'), findsOneWidget);
     expect(find.text('4 jugadores'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Las siete plantillas admiten móvil pequeño y texto grande', (
+  testWidgets('Las ocho plantillas admiten móvil pequeño y texto grande', (
     tester,
   ) async {
     usarMovilPequeno(tester);
     for (final pantalla in const <Widget>[
       LoginScreen(),
       RegistroScreen(),
+      InicioScreen(),
       EspaciosScreen(),
       EspacioDetalleScreen(),
       NuevaReservaScreen(),

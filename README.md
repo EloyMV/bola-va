@@ -337,7 +337,7 @@ los `ValueListenableBuilder` anteriores, aplicada a varias señales de cambio.
 Referencia: [ListenableBuilder](https://api.flutter.dev/flutter/widgets/ListenableBuilder-class.html).
 
 Las pantallas de la sesión comparten una cabecera fija con acceso a Perfil y
-una barra inferior fija con Inicio (catálogo) y Mis reservas. `PaginaBase`
+una barra inferior fija con Inicio, Explorar y Mis reservas. `PaginaBase`
 coloca `NavegacionPrincipal` en `Scaffold.bottomNavigationBar`, fuera del
 desplazamiento, reservando su espacio para que no tape el contenido. Los
 botones usan el tema claro u oscuro, identifican la sección seleccionada y
@@ -347,6 +347,20 @@ Al cambiar entre secciones, `StatefulShellRoute.indexedStack` mantiene la pila y
 la posición de cada una. Los detalles de espacios y el formulario se abren como
 rutas secundarias. Al cerrar sesión se retiran las pantallas privadas; Atrás no
 permite volver a ellas.
+
+El acceso normal termina en `/inicio`. `InicioScreen`, en `lib/ui/inicio/ui/`,
+reutiliza `EspaciosViewModel` para dar la bienvenida y presentar carruseles por
+actividades del catálogo que agrupan varias pistas. No hay clasificaciones ni
+recomendaciones añadidas. El botón Explorar pistas abre el listado completo en
+`/espacios`; las direcciones de detalle y reserva se mantienen.
+Los carruseles abren el detalle dentro de Explorar; Atrás vuelve al catálogo y
+el botón Inicio recupera la portada con su posición de desplazamiento.
+`EspacioTarjeta` comparte la presentación entre ambos recorridos, con imágenes
+de proporción constante y contenido que puede crecer al ampliar el texto.
+
+Se han consultado los apartados de
+[listas y desplazamiento](https://jovisal1.github.io/ApuntesPMDM/widgets/contenedores/listas-cuadriculas-y-scroll/)
+y [rutas y secciones](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/navegacion-avanzada/secciones/).
 
 El perfil se organiza en dos columnas en escritorio y una en móvil o con texto
 grande, usando `LayoutBuilder` y `MediaQuery`, dentro del desplazamiento de
@@ -403,11 +417,16 @@ La disponibilidad conserva **siete días**, con estados Libre/Ocupada para los
 turnos. Las solicitudes nuevas se hacen con horas completas; las reservas
 iniciales pueden mostrar duraciones anteriores de 90 minutos. El detalle utiliza pestañas
 **Reserva**, **Información** y **Opiniones**, cada una con su desplazamiento.
+Reserva muestra primero la galería y el resumen de la pista; después, las
+actividades y servicios existentes con sus precios, y los controles de fecha,
+horario y disponibilidad. No se crean variantes de pista: las opciones siguen
+siendo las actividades y extras que ya admite el formulario. La descripción,
+condiciones y contacto se conservan en Información, sin repetir los servicios.
 Se mantienen la galería, el indicador, la media de opiniones y su alta local.
 Reservar abre el formulario del mismo espacio con un horario inicial sugerido.
 Las opiniones nuevas guardan la fecha real como `DateTime`.
 
-La cabecera con Perfil y la barra inferior con Inicio/Mis reservas son fijas.
+La cabecera con Perfil y la barra inferior con Inicio/Explorar/Mis reservas son fijas.
 Las secciones del router conservan su pila con `StatefulShellRoute.indexedStack`.
 Las pantallas aisladas usan un fundido breve al cambiar de sección con
 `Navigator`; la preferencia Reducir efectos elimina esa transición.
