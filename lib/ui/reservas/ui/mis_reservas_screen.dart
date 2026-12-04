@@ -9,6 +9,7 @@ import '../../core/formatters/formatos.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/dato_etiqueta.dart';
 import '../../core/ui/estado_vacio.dart';
+import '../../core/ui/entrada_animada.dart';
 import '../../core/ui/navegacion_principal.dart';
 import '../../core/ui/pagina_base.dart';
 import '../../core/ui/reserva_tarjeta.dart';
@@ -45,7 +46,7 @@ class _MisReservasState extends State<MisReservasScreen> {
   @override
   Widget build(BuildContext context) => PaginaBase(
     titulo: 'Mis reservas',
-    subtitulo: 'Tu próxima partida, con todos los detalles a mano.',
+    anchoMaximo: 820,
     seccionActual: SeccionPrincipal.reservas,
     child:
         widget.contenido ??
@@ -59,6 +60,8 @@ class _MisReservasState extends State<MisReservasScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _ResumenReservas(reservas: proximas),
+                    const SizedBox(height: AppEspaciado.md),
                     if (proximas.isEmpty)
                       const EstadoVacio(
                         icono: Icons.event_note_outlined,
@@ -71,7 +74,11 @@ class _MisReservasState extends State<MisReservasScreen> {
                       indice++
                     ) ...[
                       if (indice > 0) const SizedBox(height: AppEspaciado.sm),
-                      _tarjeta(context, proximas[indice]),
+                      EntradaAnimada(
+                        key: ValueKey('entrada-${proximas[indice].id}'),
+                        orden: indice.clamp(0, 5),
+                        child: _tarjeta(context, proximas[indice]),
+                      ),
                     ],
                   ],
                 );
@@ -89,6 +96,7 @@ class _MisReservasState extends State<MisReservasScreen> {
     hora: 'De ${formatearHora(reserva.inicio)} a ${formatearHora(reserva.fin)}',
     estado: reserva.estado,
     precioTotal: '${formatearPrecio(reserva.totalCentimos)} €',
+    referencia: reserva.id,
     onDetails: () {
       final router = GoRouter.maybeOf(context);
       if (router != null) {
@@ -165,6 +173,75 @@ class _MisReservasState extends State<MisReservasScreen> {
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Cerrar'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResumenReservas extends StatelessWidget {
+  const _ResumenReservas({required this.reservas});
+
+  final List<Reserva> reservas;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final pendientes = reservas
+        .where((reserva) => reserva.estado == EstadoReserva.pendiente)
+        .length;
+    final cantidad = reservas.length;
+    final resumen = cantidad == 1
+        ? '1 próxima partida'
+        : '$cantidad próximas partidas';
+
+    return Container(
+      padding: const EdgeInsets.all(AppEspaciado.md),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.primary.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: tema.colorScheme.primary.withValues(alpha: 0.14),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tema.colorScheme.primary,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.confirmation_number_outlined,
+              color: tema.colorScheme.onPrimary,
+            ),
+          ),
+          const SizedBox(width: AppEspaciado.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tu agenda de pista',
+                  style: tema.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: AppEspaciado.xxs),
+                Text(
+                  pendientes == 0
+                      ? resumen
+                      : '$resumen · $pendientes por confirmar',
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

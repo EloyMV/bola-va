@@ -21,9 +21,10 @@ automáticamente.
 | `app_tema.dart` | Tipografía y apariencia de los componentes Material. |
 | `app_preferencias.dart` | Apariencia, accesibilidad, avisos y horario favorito durante la ejecución. |
 
-El login y el registro públicos utilizan `AppTema.acceso`: fondo marfil,
-texto verde tinta y campos blancos. Al entrar se recupera la apariencia del
-usuario para el resto de pantallas. La lima se reserva para acentos de marca.
+El login y el registro públicos utilizan `AppTema.acceso`: fondo menta con
+motivos de pista, texto verde tinta y campos claros. El azul de pista y la lima
+aportan contraste. Al entrar se recupera la apariencia del usuario para el resto
+de pantallas.
 `PaginaAcceso`, en `lib/ui/acceso/ui/`, comparte esta composición entre las dos
 pantallas con un formulario de ancho limitado y desplazamiento propio.
 En escritorio añade un panel editorial con una pista de pádel dibujada con
@@ -35,13 +36,27 @@ aspecto y las demás pantallas utilizan `AppTema.claro` o `AppTema.oscuro`.
 Este uso de temas amplía la parte de decoración de los apuntes; la referencia
 es la [documentación oficial de Theme](https://api.flutter.dev/flutter/material/Theme-class.html).
 
-`FondoAcceso` añade luces radiales suaves detrás de la interfaz; `PanelMarcaAcceso`
-compone la pista con bordes, filas y capas, siguiendo las
+`FondoAcceso` compone pistas de pádel en las esquinas de la interfaz;
+`PanelMarcaAcceso` combina una pista azul, una pelota lima y un panel verde tinta.
+En móvil, `CabeceraMovilAcceso` conserva esa identidad en un bloque compacto.
+`MotivoPistaPadel`, en `core/ui/`, reutiliza la ilustración entre los fondos y el
+acceso. Se utilizan bordes, filas y capas, siguiendo las
 [capas de los apuntes](https://jovisal1.github.io/ApuntesPMDM/widgets/contenedores/capas-con-stack/).
-`TweenAnimationBuilder` introduce el contenido con una transición breve de
+`EntradaAnimada` reutiliza `TweenAnimationBuilder` e introduce el contenido con una transición breve de
 opacidad y desplazamiento. La animación termina, respeta la preferencia de reducir
 movimiento y no se repite mientras se escribe. Los botones responden al foco, al
 ratón y a las pulsaciones mediante los estados de Material.
+
+`FondoClub` extiende el fondo menta y los motivos de pista al resto de pantallas.
+Las tarjetas de pistas destacan imagen, disponibilidad y precio. La navegación
+fija utiliza verde tinta y una selección lima.
+
+En Mis reservas, `ReservaTarjeta` presenta la reserva como un ticket: cabecera
+del club, fecha y horario, precio, estado, referencia real y línea perforada con
+recortes laterales. El resumen se calcula con las reservas del usuario y las
+entradas de los tickets se escalonan suavemente. Detalles y cancelación mantienen
+su funcionamiento. Los datos se reorganizan en una columna con poco ancho o
+texto ampliado; no se generan códigos QR ni códigos de acceso.
 
 La animación amplía los ejemplos básicos del curso: `Tween` define el valor
 inicial y final, `duration` su duración y el constructor reconstruye el efecto

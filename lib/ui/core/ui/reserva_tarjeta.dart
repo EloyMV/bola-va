@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/models/reserva.dart';
+import '../theme/app_colores.dart';
 import '../theme/app_espaciado.dart';
 import '../theme/colores_estado.dart';
 import 'espacio_tarjeta.dart';
@@ -16,6 +17,7 @@ class ReservaTarjeta extends StatelessWidget {
     this.estado = EstadoReserva.confirmada,
     this.imagenUrl,
     this.precioTotal,
+    this.referencia,
     this.onDetails,
     this.onCancel,
   });
@@ -26,6 +28,7 @@ class ReservaTarjeta extends StatelessWidget {
   final EstadoReserva estado;
   final String? imagenUrl;
   final String? precioTotal;
+  final String? referencia;
   final VoidCallback? onDetails;
   final VoidCallback? onCancel;
 
@@ -51,90 +54,183 @@ class ReservaTarjeta extends StatelessWidget {
     };
 
     return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(AppEspaciado.sm),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: tema.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColores.accesoTinta, AppColores.primario],
+              ),
+            ),
+            padding: const EdgeInsets.all(AppEspaciado.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                if (imagenUrl != null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox(
-                      width: 92,
-                      child: EspacioImagen(
-                        imagenUrl: imagenUrl!,
-                        etiqueta: nombreEspacio,
-                        altura: 104,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppEspaciado.sm),
-                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
+                        'BOLA VA  /  TU RESERVA',
+                        style: tema.textTheme.labelSmall?.copyWith(
+                          color: AppColores.acento,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: AppEspaciado.xs),
+                      Text(
                         nombreEspacio,
-                        style: tema.textTheme.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: AppEspaciado.xs),
-                      _DatoReserva(
-                        icono: Icons.calendar_today_outlined,
-                        texto: fecha,
-                      ),
-                      const SizedBox(height: AppEspaciado.xxs),
-                      _DatoReserva(icono: Icons.access_time, texto: hora),
-                      if (precioTotal != null) ...[
-                        const SizedBox(height: AppEspaciado.xxs),
-                        _DatoReserva(
-                          icono: Icons.euro_outlined,
-                          texto: 'Precio total: $precioTotal',
+                        style: tema.textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
                         ),
-                      ],
-                      const SizedBox(height: AppEspaciado.xs),
-                      Chip(
-                        avatar: Icon(iconoEstado, size: 18, color: colorEstado),
-                        label: Text(etiqueta),
-                        labelStyle: tema.textTheme.labelMedium?.copyWith(
-                          color: colorEstado,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        backgroundColor: tema.colorScheme.surface,
-                        side: BorderSide(color: colorEstado),
                       ),
                     ],
                   ),
                 ),
+                if (imagenUrl != null) ...[
+                  const SizedBox(width: AppEspaciado.sm),
+                  ExcludeSemantics(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(
+                        width: 64,
+                        child: EspacioImagen(
+                          imagenUrl: imagenUrl!,
+                          etiqueta: nombreEspacio,
+                          altura: 64,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: AppEspaciado.xs),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: AppEspaciado.xs,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppEspaciado.md,
+              AppEspaciado.sm,
+              AppEspaciado.md,
+              AppEspaciado.xxs,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final dia = _DatoReserva(
+                      icono: Icons.calendar_today_outlined,
+                      texto: fecha,
+                    );
+                    final horario = _DatoReserva(
+                      icono: Icons.schedule_outlined,
+                      texto: hora,
+                    );
+                    if (constraints.maxWidth >= 620 &&
+                        MediaQuery.textScalerOf(context).scale(14) <= 21) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: dia),
+                          const SizedBox(width: AppEspaciado.md),
+                          Expanded(child: horario),
+                        ],
+                      );
+                    }
+                    return Column(
+                      children: [
+                        dia,
+                        const SizedBox(height: AppEspaciado.xs),
+                        horario,
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: AppEspaciado.xs),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppEspaciado.sm,
+                  runSpacing: AppEspaciado.xxs,
+                  children: [
+                    if (precioTotal != null)
+                      Text(
+                        'Precio total: $precioTotal',
+                        style: tema.textTheme.titleMedium?.copyWith(
+                          color: tema.colorScheme.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    Chip(
+                      avatar: Icon(iconoEstado, size: 18, color: colorEstado),
+                      label: Text(etiqueta),
+                      labelStyle: tema.textTheme.labelMedium?.copyWith(
+                        color: colorEstado,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: tema.colorScheme.surface,
+                      side: BorderSide(color: colorEstado),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const _PerforacionTicket(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppEspaciado.md,
+              AppEspaciado.xxs,
+              AppEspaciado.md,
+              AppEspaciado.sm,
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppEspaciado.sm,
               runSpacing: AppEspaciado.xs,
               children: [
-                OutlinedButton.icon(
-                  onPressed: onDetails,
-                  icon: const Icon(Icons.info_outline),
-                  label: const Text('Ver detalles'),
-                ),
-                if (estado != EstadoReserva.cancelada && onCancel != null)
-                  TextButton.icon(
-                    onPressed: onCancel,
-                    icon: const Icon(Icons.event_busy_outlined),
-                    label: const Text('Cancelar'),
+                if (referencia != null)
+                  Text(
+                    'REF. ${referencia!.toUpperCase()}',
+                    style: tema.textTheme.labelSmall?.copyWith(
+                      color: tema.colorScheme.onSurfaceVariant,
+                      letterSpacing: 1,
+                    ),
                   ),
+                Wrap(
+                  spacing: AppEspaciado.xs,
+                  runSpacing: AppEspaciado.xxs,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: onDetails,
+                      icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                      label: const Text('Ver detalles'),
+                    ),
+                    if (estado != EstadoReserva.cancelada && onCancel != null)
+                      TextButton.icon(
+                        onPressed: onCancel,
+                        icon: const Icon(Icons.event_busy_outlined, size: 18),
+                        label: const Text('Cancelar'),
+                      ),
+                  ],
+                ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -151,14 +247,66 @@ class _DatoReserva extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          icono,
-          size: 18,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+        Icon(icono, size: 18, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: AppEspaciado.xs),
         Expanded(child: Text(texto)),
       ],
     );
   }
+}
+
+/// Los recortes y el punteado separan la reserva de su talón de acciones.
+class _PerforacionTicket extends StatelessWidget {
+  const _PerforacionTicket();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      height: 22,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppEspaciado.lg),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final cantidad = (constraints.maxWidth / 12).floor();
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var punto = 0; punto < cantidad; punto++)
+                      Container(
+                        width: 5,
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(1),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+          for (final izquierda in [true, false])
+            Positioned(
+              left: izquierda ? -11 : null,
+              right: izquierda ? null : -11,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
