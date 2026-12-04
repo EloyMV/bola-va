@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_espaciado.dart';
+import '../theme/app_colores.dart';
 import 'entrada_animada.dart';
 import 'fondo_club.dart';
 import 'navegacion_principal.dart';
@@ -39,6 +40,11 @@ class PaginaBase extends StatelessWidget {
     final pagina = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
+        flexibleSpace: Theme.of(context).brightness == Brightness.dark
+            ? null
+            : const DecoratedBox(
+                decoration: BoxDecoration(gradient: AppColores.degradadoBarras),
+              ),
         bottom: pestanas,
         automaticallyImplyLeading: seccionActual == null || mostrarAtras,
         toolbarHeight:

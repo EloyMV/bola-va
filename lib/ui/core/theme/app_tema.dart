@@ -550,14 +550,14 @@ abstract final class AppTema {
       disabledColor: AppColores.ocupado,
       textTheme: texto,
       appBarTheme: AppBarThemeData(
-        backgroundColor: AppColores.accesoTinta,
-        foregroundColor: AppColores.sobrePrimario,
+        backgroundColor: AppColores.verdeMenta,
+        foregroundColor: AppColores.texto,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: texto.titleLarge?.copyWith(
-          color: AppColores.sobrePrimario,
+          color: AppColores.texto,
           letterSpacing: -0.5,
         ),
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/main.dart';
 import 'package:proyecto/ui/acceso/ui/login_screen.dart';
+import 'package:proyecto/ui/core/theme/app_colores.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/core/ui/navegacion_principal.dart';
 import 'package:proyecto/ui/espacios/ui/espacio_detalle_screen.dart';
@@ -62,6 +63,41 @@ void main() {
       lessThanOrEqualTo(barra.top),
     );
     expect(find.text('Cerrar sesión'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Cabecera y barra inferior usan degradado en tema claro', (
+    tester,
+  ) async {
+    vistaMovil(tester);
+    await pumpApp(
+      tester,
+      MaterialApp(
+        theme: AppTema.claro,
+        home: const EspaciosScreen(contenido: SizedBox.shrink()),
+      ),
+    );
+
+    final cabecera = tester.widget<AppBar>(find.byType(AppBar));
+    final botonPerfil = tester.widget<TextButton>(
+      find.byKey(const Key('abrir-perfil')),
+    );
+    final barraInferior = tester.widget<Container>(
+      find.byKey(const Key('barra-inferior')),
+    );
+
+    expect(
+      (cabecera.flexibleSpace! as DecoratedBox).decoration,
+      const BoxDecoration(gradient: AppColores.degradadoBarras),
+    );
+    expect(
+      (barraInferior.decoration! as BoxDecoration).gradient,
+      AppColores.degradadoBarras,
+    );
+    expect(
+      botonPerfil.style!.backgroundColor!.resolve({}),
+      AppColores.verdeSuave,
+    );
     expect(tester.takeException(), isNull);
   });
 

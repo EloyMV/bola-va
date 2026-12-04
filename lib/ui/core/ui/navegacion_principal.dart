@@ -263,6 +263,7 @@ class AccesoPerfil extends StatelessWidget {
   Widget build(BuildContext context) {
     final colores = Theme.of(context).colorScheme;
     final seleccionado = seccionActual == SeccionPrincipal.perfil;
+    final oscuro = colores.brightness == Brightness.dark;
     final primerPlano = seleccionado
         ? AppColores.accesoTinta
         : Theme.of(context).appBarTheme.foregroundColor ?? colores.onSurface;
@@ -279,7 +280,9 @@ class AccesoPerfil extends StatelessWidget {
           foregroundColor: primerPlano,
           backgroundColor: seleccionado
               ? AppColores.acento
-              : primerPlano.withValues(alpha: 0.06),
+              : oscuro
+              ? primerPlano.withValues(alpha: 0.06)
+              : AppColores.verdeSuave,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppBordes.redondo),
             side: BorderSide(color: primerPlano.withValues(alpha: 0.22)),
@@ -313,7 +316,8 @@ class NavegacionPrincipal extends StatelessWidget {
     return Container(
       key: const Key('barra-inferior'),
       decoration: BoxDecoration(
-        color: oscuro ? colores.surfaceContainerHigh : AppColores.accesoTinta,
+        color: oscuro ? colores.surfaceContainerHigh : null,
+        gradient: oscuro ? null : AppColores.degradadoBarras,
         border: Border(
           top: BorderSide(
             color: oscuro
@@ -387,7 +391,7 @@ class NavegacionPrincipal extends StatelessWidget {
         ? AppColores.accesoTinta
         : oscuro
         ? colores.onSurface
-        : AppColores.sobrePrimario;
+        : AppColores.texto;
     return Semantics(
       selected: seleccionado,
       child: TextButton(

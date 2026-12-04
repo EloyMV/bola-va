@@ -34,4 +34,10 @@ abstract final class AppColores {
   static const Color accesoSuave = Color(0xFFE0EEE5);
   static const Color accesoBorde = Color(0xFFCCDCD2);
   static const Color accesoTextoSecundario = Color(0xFF69756E);
+  static const Color verdeMenta = Color(0xFFD0E5D7);
+  static const LinearGradient degradadoBarras = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [verdeMenta, fondo, verdeMenta],
+  );
 }
