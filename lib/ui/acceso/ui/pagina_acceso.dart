@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_espaciado.dart';
 import '../../core/theme/app_tema.dart';
+import '../../core/theme/app_colores.dart';
 import 'fondo_acceso.dart';
 import 'panel_marca_acceso.dart';
 
@@ -118,9 +119,14 @@ class PaginaAcceso extends StatelessWidget {
                                             ),
                                           ],
                                           Expanded(
-                                            child: MarcaAcceso(
-                                              nombre: cabecera,
-                                            ),
+                                            child:
+                                                MediaQuery.textScalerOf(context)
+                                                        .scale(1) >
+                                                    1.3
+                                                ? MarcaAcceso(nombre: cabecera)
+                                                : CabeceraMovilAcceso(
+                                                    nombre: cabecera,
+                                                  ),
                                           ),
                                         ],
                                       ),
@@ -167,13 +173,28 @@ class PaginaAcceso extends StatelessWidget {
             const Align(alignment: Alignment.centerLeft, child: BackButton()),
             const SizedBox(height: AppEspaciado.sm),
           ],
-          Text(
-            'TU ESPACIO EN EL CLUB',
-            style: tema.textTheme.labelSmall?.copyWith(
-              color: tema.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.6,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 24,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColores.secundario,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: AppEspaciado.xs),
+              Expanded(
+                child: Text(
+                  'TU ESPACIO EN EL CLUB',
+                  style: tema.textTheme.labelSmall?.copyWith(
+                    color: tema.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppEspaciado.sm),
           Text(

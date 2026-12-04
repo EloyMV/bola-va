@@ -11,6 +11,7 @@ import '../../../domain/models/franja_disponibilidad.dart';
 import '../aplicacion_scope.dart';
 import '../destinos_app.dart';
 import '../theme/app_bordes.dart';
+import '../theme/app_colores.dart';
 import '../theme/app_espaciado.dart';
 import 'proteccion_formulario.dart';
 
@@ -235,10 +236,23 @@ class AccesoPerfil extends StatelessWidget {
         },
         style: TextButton.styleFrom(
           foregroundColor: colores.primary,
-          backgroundColor: seleccionado ? colores.primaryContainer : null,
-          padding: const EdgeInsets.symmetric(horizontal: AppEspaciado.sm),
+          backgroundColor: seleccionado
+              ? colores.primaryContainer
+              : colores.primary.withValues(alpha: 0.06),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppBordes.redondo),
+            side: BorderSide(color: colores.primary.withValues(alpha: 0.16)),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppEspaciado.sm,
+            vertical: AppEspaciado.xs,
+          ),
+          minimumSize: const Size(48, 44),
         ),
-        icon: const Icon(Icons.account_circle_outlined),
+        icon: Icon(
+          seleccionado ? Icons.person : Icons.person_outline,
+          size: 20,
+        ),
         label: const Text('Perfil', maxLines: 1),
       ),
     );
@@ -254,18 +268,25 @@ class NavegacionPrincipal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colores = Theme.of(context).colorScheme;
+    final oscuro = colores.brightness == Brightness.dark;
     return Container(
       key: const Key('barra-inferior'),
       decoration: BoxDecoration(
-        color: colores.surface,
-        border: Border(top: BorderSide(color: colores.outlineVariant)),
+        color: oscuro ? colores.surfaceContainerHigh : AppColores.accesoTinta,
+        border: Border(
+          top: BorderSide(
+            color: oscuro
+                ? colores.outlineVariant
+                : AppColores.acento.withValues(alpha: 0.22),
+          ),
+        ),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppEspaciado.md,
-            vertical: AppEspaciado.xs,
+            vertical: AppEspaciado.sm,
           ),
           child: Center(
             heightFactor: 1,
@@ -312,37 +333,78 @@ class NavegacionPrincipal extends StatelessWidget {
   }) {
     final colores = Theme.of(context).colorScheme;
     final seleccionado = seccionActual == destino;
+    final oscuro = colores.brightness == Brightness.dark;
+    final primerPlano = seleccionado
+        ? AppColores.accesoTinta
+        : oscuro
+        ? colores.onSurface
+        : AppColores.sobrePrimario;
     return Semantics(
       selected: seleccionado,
-      child: OutlinedButton(
+      child: TextButton(
         onPressed: () {
           if (!seleccionado) abrirSeccionPrincipal(context, destino);
         },
-        style: OutlinedButton.styleFrom(
-          foregroundColor: seleccionado
-              ? colores.primary
-              : colores.onSurfaceVariant,
-          backgroundColor: seleccionado
-              ? colores.primaryContainer
-              : colores.surface,
-          side: BorderSide(
-            color: seleccionado ? colores.primary : colores.outlineVariant,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppBordes.medio),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppEspaciado.xs,
-            vertical: AppEspaciado.xs,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(seleccionado ? iconoSeleccionado : icono),
-            const SizedBox(height: AppEspaciado.xxs),
-            Text(texto, textAlign: TextAlign.center),
-          ],
+        style:
+            TextButton.styleFrom(
+              foregroundColor: primerPlano,
+              backgroundColor: seleccionado
+                  ? AppColores.acento
+                  : Colors.transparent,
+              side: BorderSide(
+                color: seleccionado
+                    ? AppColores.acento
+                    : primerPlano.withValues(alpha: 0.15),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppBordes.grande),
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppEspaciado.sm,
+                vertical: AppEspaciado.sm,
+              ),
+              minimumSize: const Size(48, 48),
+            ).copyWith(
+              animationDuration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+            ),
+        child: LayoutBuilder(
+          builder: (context, limites) {
+            final compacto =
+                limites.maxWidth < 150 ||
+                MediaQuery.textScalerOf(context).scale(14) > 20;
+            final iconoVisible = Icon(
+              seleccionado ? iconoSeleccionado : icono,
+              size: 22,
+            );
+            final etiqueta = Text(
+              texto,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: primerPlano,
+                fontWeight: seleccionado ? FontWeight.w700 : FontWeight.w500,
+              ),
+            );
+            if (compacto) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  iconoVisible,
+                  const SizedBox(height: AppEspaciado.xxs),
+                  etiqueta,
+                ],
+              );
+            }
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                iconoVisible,
+                const SizedBox(width: AppEspaciado.xs),
+                Flexible(child: etiqueta),
+              ],
+            );
+          },
         ),
       ),
     );

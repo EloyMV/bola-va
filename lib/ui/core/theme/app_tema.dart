@@ -550,18 +550,19 @@ abstract final class AppTema {
       disabledColor: AppColores.ocupado,
       textTheme: texto,
       appBarTheme: AppBarThemeData(
-        backgroundColor: AppColores.fondo,
+        backgroundColor: AppColores.verdeSuave,
         foregroundColor: AppColores.texto,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: texto.titleLarge,
+        titleTextStyle: texto.titleLarge?.copyWith(letterSpacing: -0.5),
       ),
       cardTheme: CardThemeData(
         color: AppColores.superficie,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: 1,
+        shadowColor: AppColores.primario.withValues(alpha: 0.10),
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(

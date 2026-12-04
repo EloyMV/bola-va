@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_espaciado.dart';
+import 'entrada_animada.dart';
+import 'fondo_club.dart';
 import 'navegacion_principal.dart';
 
 /// Marco común para que todas las pantallas compartan márgenes y anchura.
@@ -35,7 +37,7 @@ class PaginaBase extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pagina = Scaffold(
-      backgroundColor: fondo == null ? null : Colors.transparent,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         bottom: pestanas,
         automaticallyImplyLeading: seccionActual == null || mostrarAtras,
@@ -73,19 +75,23 @@ class PaginaBase extends StatelessWidget {
                             : Alignment.topCenter,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: anchoMaximo),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (subtitulo != null) ...[
-                                Text(
-                                  subtitulo!,
-                                  style: Theme.of(context).textTheme.bodyLarge,
-                                ),
-                                const SizedBox(height: AppEspaciado.lg),
+                          child: EntradaAnimada(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (subtitulo != null) ...[
+                                  Text(
+                                    subtitulo!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyLarge,
+                                  ),
+                                  const SizedBox(height: AppEspaciado.lg),
+                                ],
+                                child,
                               ],
-                              child,
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -96,14 +102,14 @@ class PaginaBase extends StatelessWidget {
       ),
     );
 
-    if (fondo == null) return pagina;
-
     return Stack(
       fit: StackFit.expand,
       children: [
         // El fondo es decorativo: no intercepta gestos ni añade lecturas.
         Positioned.fill(
-          child: IgnorePointer(child: ExcludeSemantics(child: fondo!)),
+          child: IgnorePointer(
+            child: ExcludeSemantics(child: fondo ?? const FondoClub()),
+          ),
         ),
         pagina,
       ],

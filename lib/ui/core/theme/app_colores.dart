@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 /// Paleta compartida. Cambiad los colores aquí para mantener todas las pantallas.
 abstract final class AppColores {
-  static const Color primario = Color(0xFF145B43);
-  static const Color secundario = Color(0xFF1966A3);
+  static const Color primario = Color(0xFF15634C);
+  static const Color secundario = Color(0xFF2067CD);
   static const Color fondoAccesoProfundo = Color(0xFF102E43);
   static const Color acento = Color(0xFFD6F36A);
-  static const Color fondo = Color(0xFFF5F7F4);
-  static const Color superficie = Color(0xFFFFFFFF);
-  static const Color texto = Color(0xFF172B24);
+  static const Color fondo = Color(0xFFEDF4F0);
+  static const Color superficie = Color(0xFFFCFDF9);
+  static const Color texto = Color(0xFF102E2A);
   static const Color textoSecundario = Color(0xFF52645B);
-  static const Color borde = Color(0xFFDCE5DD);
+  static const Color borde = Color(0xFFD2E1D9);
   static const Color error = Color(0xFFB3261E);
   static const Color exito = Color(0xFF217A4B);
   static const Color aviso = Color(0xFF8A5600);
@@ -25,10 +25,13 @@ abstract final class AppColores {
   static const Color canceladaDaltonismo = Color(0xFF6A1B9A);
   static const Color canceladaDaltonismoOscuro = Color(0xFFCE93D8);
 
-  // La entrada del club utiliza una versión más tranquila de la identidad.
-  static const Color accesoFondo = Color(0xFFF4F3EE);
-  static const Color accesoTinta = Color(0xFF142E28);
-  static const Color accesoSuave = Color(0xFFEAF0E8);
-  static const Color accesoBorde = Color(0xFFDCE4DA);
+  // Tonos de pista para fondos y superficies de la identidad del club.
+  static const Color tintaClub = Color(0xFF102E2A);
+  static const Color azulSuave = Color(0xFFE5EEFC);
+  static const Color verdeSuave = Color(0xFFE0EEE5);
+  static const Color accesoFondo = Color(0xFFEDF4F0);
+  static const Color accesoTinta = Color(0xFF102E2A);
+  static const Color accesoSuave = Color(0xFFE0EEE5);
+  static const Color accesoBorde = Color(0xFFCCDCD2);
   static const Color accesoTextoSecundario = Color(0xFF69756E);
 }

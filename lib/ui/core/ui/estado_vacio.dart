@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_bordes.dart';
 import '../theme/app_espaciado.dart';
 
 /// Presentación compartida para listas vacías y secciones pendientes de datos.
@@ -18,24 +19,37 @@ class EstadoVacio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final colores = tema.colorScheme;
 
     return Semantics(
       container: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppEspaciado.xl),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppEspaciado.lg,
+          vertical: AppEspaciado.xl,
+        ),
+        decoration: BoxDecoration(
+          color: colores.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(AppBordes.grande),
+          border: Border.all(color: colores.outlineVariant),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               padding: const EdgeInsets.all(AppEspaciado.md),
               decoration: BoxDecoration(
-                color: tema.colorScheme.primaryContainer,
-                shape: BoxShape.circle,
+                color: colores.primaryContainer,
+                borderRadius: BorderRadius.circular(AppBordes.grande),
+                border: Border.all(
+                  color: colores.primary.withValues(alpha: 0.12),
+                ),
               ),
               child: Icon(
                 icono,
                 size: AppEspaciado.xxl,
-                color: tema.colorScheme.onPrimaryContainer,
+                color: colores.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: AppEspaciado.md),
@@ -48,7 +62,9 @@ class EstadoVacio extends StatelessWidget {
             Text(
               mensaje,
               textAlign: TextAlign.center,
-              style: tema.textTheme.bodyMedium,
+              style: tema.textTheme.bodyMedium?.copyWith(
+                color: colores.onSurfaceVariant,
+              ),
             ),
           ],
         ),

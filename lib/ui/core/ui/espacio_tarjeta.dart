@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/models/espacio.dart';
+import '../formatters/formatos.dart';
+import '../theme/app_bordes.dart';
 import '../theme/app_espaciado.dart';
 import '../theme/colores_estado.dart';
 import 'espacio_imagen.dart';
@@ -40,8 +42,10 @@ class EspacioTarjeta extends StatelessWidget {
     final tema = Theme.of(context);
     final nombreVisible = espacio?.nombre ?? nombre!;
     final ubicacionVisible = espacio?.ubicacion ?? ubicacion!;
-    final capacidadVisible =
-        capacidad ?? espacio?.capacidad.toString() ?? precio;
+    final capacidadVisible = capacidad ?? espacio?.capacidad.toString();
+    final precioVisible = espacio == null
+        ? precio
+        : '${formatearPrecio(espacio!.tarifaHoraCentimos)} €/hora';
     final actividadesVisibles = espacio?.actividades ?? actividades;
     final imagenVisible = espacio?.imagenUrl ?? imagenUrl;
     final detalleVisible = detalle ?? espacio?.descripcion;
@@ -61,16 +65,56 @@ class EspacioTarjeta extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (imagenVisible != null)
-                EspacioImagen(
-                  imagenUrl: imagenVisible,
-                  etiqueta: nombreVisible,
+                Stack(
+                  children: [
+                    EspacioImagen(
+                      imagenUrl: imagenVisible,
+                      etiqueta: nombreVisible,
+                      altura: 196,
+                    ),
+                    Positioned(
+                      left: AppEspaciado.sm,
+                      top: AppEspaciado.sm,
+                      right: AppEspaciado.sm,
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: _EstadoPista(
+                          disponible: disponibleVisible,
+                          color: colorEstado,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               Padding(
                 padding: const EdgeInsets.all(AppEspaciado.md),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(nombreVisible, style: tema.textTheme.titleLarge),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            nombreVisible,
+                            style: tema.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (onTap != null) ...[
+                          const SizedBox(width: AppEspaciado.xs),
+                          Padding(
+                            padding: const EdgeInsets.all(AppEspaciado.xxs),
+                            child: Icon(
+                              Icons.arrow_outward,
+                              size: 20,
+                              color: tema.colorScheme.secondary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     const SizedBox(height: AppEspaciado.xs),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +128,9 @@ class EspacioTarjeta extends StatelessWidget {
                         Expanded(
                           child: Text(
                             ubicacionVisible,
-                            style: tema.textTheme.bodyMedium,
+                            style: tema.textTheme.bodyMedium?.copyWith(
+                              color: tema.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ],
@@ -99,6 +145,38 @@ class EspacioTarjeta extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: AppEspaciado.md),
+                    if (precioVisible != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppEspaciado.sm,
+                          vertical: AppEspaciado.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tema.colorScheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(AppBordes.medio),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.sports_tennis,
+                              size: 20,
+                              color: tema.colorScheme.onSecondaryContainer,
+                            ),
+                            const SizedBox(width: AppEspaciado.xs),
+                            Expanded(
+                              child: Text(
+                                precioVisible,
+                                style: tema.textTheme.titleMedium?.copyWith(
+                                  color: tema.colorScheme.onSecondaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppEspaciado.sm),
+                    ],
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -117,33 +195,19 @@ class EspacioTarjeta extends StatelessWidget {
                               const SizedBox(width: AppEspaciado.xs),
                               Flexible(
                                 child: Text(
-                                  capacidad != null || espacio != null
-                                      ? 'Hasta $capacidadVisible jugadores'
-                                      : capacidadVisible,
-                                  style: tema.textTheme.titleMedium?.copyWith(
-                                    color: tema.colorScheme.primary,
+                                  'Hasta $capacidadVisible jugadores',
+                                  style: tema.textTheme.bodyMedium?.copyWith(
+                                    color: tema.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                        Chip(
-                          avatar: Icon(
-                            disponibleVisible
-                                ? Icons.check_circle_outline
-                                : Icons.block,
-                            size: 18,
+                        if (imagenVisible == null)
+                          _EstadoPista(
+                            disponible: disponibleVisible,
                             color: colorEstado,
                           ),
-                          label: Text(
-                            disponibleVisible ? 'Disponible' : 'Ocupado',
-                          ),
-                          labelStyle: tema.textTheme.labelMedium?.copyWith(
-                            color: colorEstado,
-                          ),
-                          backgroundColor: tema.colorScheme.surface,
-                          side: BorderSide(color: colorEstado),
-                        ),
                       ],
                     ),
                     if (actividadesVisibles.isNotEmpty) ...[
@@ -156,9 +220,9 @@ class EspacioTarjeta extends StatelessWidget {
                             Chip(
                               label: Text(actividad),
                               visualDensity: VisualDensity.compact,
-                              side: BorderSide(
-                                color: tema.colorScheme.outlineVariant,
-                              ),
+                              backgroundColor:
+                                  tema.colorScheme.surfaceContainerLow,
+                              side: BorderSide(color: Colors.transparent),
                             ),
                         ],
                       ),
@@ -169,6 +233,49 @@ class EspacioTarjeta extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _EstadoPista extends StatelessWidget {
+  const _EstadoPista({required this.disponible, required this.color});
+
+  final bool disponible;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppEspaciado.sm,
+        vertical: AppEspaciado.xs,
+      ),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppBordes.redondo),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            disponible ? Icons.check_circle_outline : Icons.block,
+            size: 18,
+            color: color,
+          ),
+          const SizedBox(width: AppEspaciado.xxs),
+          Flexible(
+            child: Text(
+              disponible ? 'Disponible' : 'Ocupado',
+              style: tema.textTheme.labelMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

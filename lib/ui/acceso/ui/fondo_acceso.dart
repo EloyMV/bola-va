@@ -1,54 +1,63 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colores.dart';
+import '../../core/ui/motivo_padel.dart';
 
-/// Luz ambiental suave sobre la superficie del tema elegido.
+/// Las pistas forman parte del fondo sin competir con los campos del formulario.
 class FondoAcceso extends StatelessWidget {
   const FondoAcceso({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final esOscuro = tema.brightness == Brightness.dark;
-    final luzPrincipal = esOscuro
-        ? tema.colorScheme.primary
-        : AppColores.primario;
+    final esOscuro = Theme.of(context).brightness == Brightness.dark;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        ColoredBox(color: tema.scaffoldBackgroundColor),
-        Positioned(
-          top: -220,
-          right: -180,
-          child: Container(
-            width: 640,
-            height: 640,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  luzPrincipal.withValues(alpha: esOscuro ? 0.035 : 0.07),
-                  luzPrincipal.withValues(alpha: 0),
-                ],
-              ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: esOscuro
+                  ? const [Color(0xFF102E2A), Color(0xFF12221F)]
+                  : const [Color(0xFFEDF4F0), Color(0xFFE6F0EE)],
             ),
           ),
         ),
         Positioned(
-          bottom: -220,
-          left: -200,
+          top: -110,
+          right: -210,
+          width: 650,
+          child: Opacity(
+            opacity: esOscuro ? 0.18 : 0.16,
+            child: Transform.rotate(
+              angle: 0.34,
+              child: const MotivoPistaPadel(mostrarPelota: false),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: -180,
+          left: -180,
+          width: 560,
+          child: Opacity(
+            opacity: esOscuro ? 0.14 : 0.10,
+            child: Transform.rotate(
+              angle: -0.34,
+              child: const MotivoPistaPadel(mostrarPelota: false),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 98,
+          right: -48,
           child: Container(
-            width: 560,
-            height: 560,
+            width: 120,
+            height: 120,
             decoration: BoxDecoration(
+              color: AppColores.acento.withValues(alpha: esOscuro ? 0.1 : 0.48),
               shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  AppColores.acento.withValues(alpha: esOscuro ? 0.04 : 0.13),
-                  AppColores.acento.withValues(alpha: 0),
-                ],
-              ),
             ),
           ),
         ),
