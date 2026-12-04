@@ -48,6 +48,12 @@ void main() {
     expect(usuarios.actual, isNull);
   });
 
+  test('La cuenta de demostración admin inicia sesión con admin', () {
+    expect(usuarios.buscarPorIdentificador('admin')?.id, 'admin');
+    expect(usuarios.autenticar('admin', 'admin')?.id, 'admin');
+    expect(usuarios.autenticar('admin', 'incorrecta'), isNull);
+  });
+
   test('El alta normaliza el alias y correo y los reserva inmediatamente', () {
     final nueva = usuarios.registrar(
       nombre: '  Lola Torres  ',

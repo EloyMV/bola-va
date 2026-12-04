@@ -39,7 +39,7 @@ class LoginViewModel extends ChangeNotifier {
   String? validarIdentificador(String? valor) =>
       ReglasAcceso.validarIdentificador(valor);
   String? validarContrasena(String? valor) =>
-      ReglasAcceso.validarContrasena(valor);
+      ReglasAcceso.validarContrasenaAcceso(valor);
 
   void cambiarIdentificador(String valor) {
     _identificador = valor;

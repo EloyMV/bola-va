@@ -29,10 +29,7 @@ class DatosSimuladosService extends ChangeNotifier {
     _usuarios = DatosDemo.usuarios
         .map((u) => UsuarioDto.fromDomain(u).toMap())
         .toList();
-    _contrasenas = {
-      for (final usuario in DatosDemo.usuarios)
-        usuario.id: DatosDemo.contrasenaInicial,
-    };
+    _contrasenas = Map<String, String>.of(DatosDemo.contrasenasIniciales);
     _reservas = DatosDemo.reservasIniciales(reloj())
         .map((r) => ReservaDto.fromDomain(r).toMap())
         .toList();

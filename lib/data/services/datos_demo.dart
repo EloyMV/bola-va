@@ -10,6 +10,7 @@ import '../../domain/models/usuario.dart';
 
 abstract final class DatosDemo {
   static const contrasenaInicial = 'padel1234';
+  static const contrasenaAdministrador = 'admin';
 
   // Usuarios iniciales del repositorio en memoria.
   static const usuario = Usuario(
@@ -17,6 +18,14 @@ abstract final class DatosDemo {
     nombre: 'Álex García',
     correo: 'alex.garcia@bolava.es',
     iniciales: 'AG',
+  );
+
+  static const usuarioAdministrador = Usuario(
+    id: 'admin',
+    nombreUsuario: 'admin',
+    nombre: 'Administrador',
+    correo: 'admin@bolava.es',
+    iniciales: 'AD',
   );
 
   static const usuarios = [
@@ -28,7 +37,14 @@ abstract final class DatosDemo {
       correo: 'marta.soler@bolava.es',
       iniciales: 'MS',
     ),
+    usuarioAdministrador,
   ];
+
+  static const contrasenasIniciales = {
+    'alex': contrasenaInicial,
+    'marta': contrasenaInicial,
+    'admin': contrasenaAdministrador,
+  };
 
   static final List<Comentario> _opinionesDemo = [
     Comentario(

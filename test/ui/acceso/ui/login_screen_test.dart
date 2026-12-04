@@ -114,6 +114,16 @@ void main() {
     },
   );
 
+  testWidgets('La cuenta admin entra con la contraseña admin', (tester) async {
+    await pumpApp(tester, const MyApp());
+    await rellenarAcceso(tester, identificador: 'admin', contrasena: 'admin');
+    await pulsar(tester, 'Entrar');
+
+    expect(find.byType(InicioScreen), findsOneWidget);
+    expect(datosPrueba.sesion.usuario!.nombreUsuario, 'admin');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Limpiar confirma cambios y elimina valores y errores sin perder el destino',
     (tester) async {

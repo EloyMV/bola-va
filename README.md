@@ -180,13 +180,14 @@ revisión y confirmación comparten sesión y datos temporales en memoria.
 
 `LoginScreen` solicita **Usuario o correo** y **Contraseña**. Los dos campos
 empiezan vacíos, también después de cerrar sesión. Se puede entrar con cualquiera
-de los dos identificadores de la cuenta. Están disponibles Álex, Marta y las
-cuentas creadas durante la ejecución:
+de los dos identificadores de la cuenta. Están disponibles Álex, Marta, la cuenta
+de demostración del administrador y las cuentas creadas durante la ejecución:
 
 | Nombre | Usuario | Correo | Contraseña inicial |
 | --- | --- | --- | --- |
 | Álex García | alex | alex.garcia@bolava.es | padel1234 |
 | Marta Soler | marta | marta.soler@bolava.es | padel1234 |
+| Administrador (demo) | admin | admin@bolava.es | admin |
 
 `LoginViewModel` valida y consulta `UsuariosRepository`: el identificador y la
 contraseña deben corresponder a la misma ficha. Se eliminan espacios exteriores

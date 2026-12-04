@@ -34,6 +34,11 @@ abstract final class ReglasAcceso {
         : 'La contraseña debe tener al menos 6 caracteres';
   }
 
+  static String? validarContrasenaAcceso(String? contrasena) {
+    final valor = contrasena ?? '';
+    return valor.trim().isEmpty ? 'Introduce tu contraseña' : null;
+  }
+
   static String? validarNombre(String? nombre) =>
       (nombre ?? '').trim().isEmpty ? 'Introduce tu nombre y apellidos' : null;
 
