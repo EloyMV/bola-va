@@ -4,6 +4,7 @@ import '../../../domain/models/espacio.dart';
 import '../../../domain/models/franja_disponibilidad.dart';
 import '../../core/aplicacion_scope.dart';
 import '../../core/formatters/formatos.dart';
+import '../../core/theme/app_colores.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/pagina_base.dart';
 import '../../core/ui/seccion_contenido.dart';
@@ -68,9 +69,13 @@ class _DetalleState extends State<EspacioDetalleScreen> {
         builder: (context, child) => PaginaBase(
           titulo: espacio.nombre,
           desplazar: false,
-          pestanas: const TabBar(
+          pestanas: TabBar(
             isScrollable: true,
-            tabs: [
+            labelColor: AppColores.acento,
+            unselectedLabelColor: Theme.of(context).appBarTheme.foregroundColor,
+            indicatorColor: AppColores.acento,
+            dividerColor: Colors.transparent,
+            tabs: const [
               Tab(text: 'Reserva'),
               Tab(text: 'Información'),
               Tab(text: 'Opiniones'),

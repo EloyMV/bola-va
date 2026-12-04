@@ -225,6 +225,9 @@ class AccesoPerfil extends StatelessWidget {
   Widget build(BuildContext context) {
     final colores = Theme.of(context).colorScheme;
     final seleccionado = seccionActual == SeccionPrincipal.perfil;
+    final primerPlano = seleccionado
+        ? AppColores.accesoTinta
+        : Theme.of(context).appBarTheme.foregroundColor ?? colores.onSurface;
     return Semantics(
       selected: seleccionado,
       child: TextButton.icon(
@@ -235,13 +238,13 @@ class AccesoPerfil extends StatelessWidget {
           }
         },
         style: TextButton.styleFrom(
-          foregroundColor: colores.primary,
+          foregroundColor: primerPlano,
           backgroundColor: seleccionado
-              ? colores.primaryContainer
-              : colores.primary.withValues(alpha: 0.06),
+              ? AppColores.acento
+              : primerPlano.withValues(alpha: 0.06),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppBordes.redondo),
-            side: BorderSide(color: colores.primary.withValues(alpha: 0.16)),
+            side: BorderSide(color: primerPlano.withValues(alpha: 0.22)),
           ),
           padding: const EdgeInsets.symmetric(
             horizontal: AppEspaciado.sm,

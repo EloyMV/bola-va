@@ -300,7 +300,7 @@ abstract final class AppTema {
       primaryTextTheme: texto,
       iconTheme: IconThemeData(color: esquema.onSurfaceVariant),
       appBarTheme: base.appBarTheme.copyWith(
-        backgroundColor: fondo,
+        backgroundColor: esquema.surfaceContainerHigh,
         foregroundColor: esquema.onSurface,
         titleTextStyle: texto.titleLarge,
       ),
@@ -550,13 +550,16 @@ abstract final class AppTema {
       disabledColor: AppColores.ocupado,
       textTheme: texto,
       appBarTheme: AppBarThemeData(
-        backgroundColor: AppColores.verdeSuave,
-        foregroundColor: AppColores.texto,
+        backgroundColor: AppColores.accesoTinta,
+        foregroundColor: AppColores.sobrePrimario,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: texto.titleLarge?.copyWith(letterSpacing: -0.5),
+        titleTextStyle: texto.titleLarge?.copyWith(
+          color: AppColores.sobrePrimario,
+          letterSpacing: -0.5,
+        ),
       ),
       cardTheme: CardThemeData(
         color: AppColores.superficie,

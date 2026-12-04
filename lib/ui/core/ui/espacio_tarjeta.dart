@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/espacio.dart';
 import '../formatters/formatos.dart';
 import '../theme/app_bordes.dart';
+import '../theme/app_colores.dart';
 import '../theme/app_espaciado.dart';
 import '../theme/colores_estado.dart';
 import 'espacio_imagen.dart';
@@ -152,7 +153,7 @@ class EspacioTarjeta extends StatelessWidget {
                           vertical: AppEspaciado.xs,
                         ),
                         decoration: BoxDecoration(
-                          color: tema.colorScheme.secondaryContainer,
+                          color: AppColores.verdeSuave,
                           borderRadius: BorderRadius.circular(AppBordes.medio),
                         ),
                         child: Row(
@@ -160,14 +161,14 @@ class EspacioTarjeta extends StatelessWidget {
                             Icon(
                               Icons.sports_tennis,
                               size: 20,
-                              color: tema.colorScheme.onSecondaryContainer,
+                              color: AppColores.primario,
                             ),
                             const SizedBox(width: AppEspaciado.xs),
                             Expanded(
                               child: Text(
                                 precioVisible,
                                 style: tema.textTheme.titleMedium?.copyWith(
-                                  color: tema.colorScheme.onSecondaryContainer,
+                                  color: AppColores.primario,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

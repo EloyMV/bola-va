@@ -44,7 +44,6 @@ class PaginaBase extends StatelessWidget {
         toolbarHeight:
             (MediaQuery.textScalerOf(context).scale(18) + AppEspaciado.lg)
                 .clamp(kToolbarHeight, 112),
-        backgroundColor: fondo == null ? null : Colors.transparent,
         title: Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           ...?acciones,
