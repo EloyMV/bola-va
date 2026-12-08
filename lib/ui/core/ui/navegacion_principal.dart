@@ -1,13 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../espacios/ui/espacios_screen.dart';
-import '../../inicio/ui/inicio_screen.dart';
-import '../../perfil/ui/perfil_screen.dart';
-import '../../reservas/ui/mis_reservas_screen.dart';
-import '../../reservas/ui/nueva_reserva_screen.dart';
-import '../../espacios/ui/espacio_detalle_screen.dart';
-import '../../acceso/ui/login_screen.dart';
 import '../../../domain/models/franja_disponibilidad.dart';
 import '../../../domain/models/espacio.dart';
 import '../aplicacion_scope.dart';
@@ -19,7 +12,7 @@ import 'proteccion_formulario.dart';
 
 enum SeccionPrincipal { inicio, espacios, reservas, perfil }
 
-/// Abre una sección principal y retira detalles o formularios anteriores.
+/// Conserva las pilas de las secciones y confirma antes de perder un borrador.
 Future<void> abrirSeccionPrincipal(
   BuildContext context,
   SeccionPrincipal seccion,
@@ -32,68 +25,38 @@ Future<void> abrirSeccionPrincipal(
     SeccionPrincipal.reservas => DestinosApp.reservas,
     SeccionPrincipal.perfil => DestinosApp.perfil,
   };
-  final router = GoRouter.maybeOf(context);
-  if (router != null) {
-    final navegacion = NavegacionAplicacion.maybeOf(context);
-    if ((seccion == SeccionPrincipal.reservas ||
-            seccion == SeccionPrincipal.perfil) &&
-        !sesion.iniciada) {
-      await abrirAcceso(context, destinoPendiente: ruta);
-      return;
-    }
-    if (navegacion != null) {
-      final segmentos = GoRouterState.of(context).uri.pathSegments;
-      if (segmentos.length >= 3 &&
-          segmentos[0] == 'espacios' &&
-          segmentos[2] == 'reservar') {
-        // El descarte retira el formulario, conservando el detalle de la rama.
-        router.go(DestinosApp.detalleEspacio(segmentos[1]));
-        await WidgetsBinding.instance.endOfFrame;
-      }
-      final indice = switch (seccion) {
-        SeccionPrincipal.inicio => 0,
-        SeccionPrincipal.espacios => 1,
-        SeccionPrincipal.reservas => 2,
-        SeccionPrincipal.perfil => 3,
-      };
-      navegacion.shell.goBranch(
-        indice,
-        initialLocation: indice == navegacion.shell.currentIndex,
-      );
-    } else {
-      router.go(ruta);
-    }
-    return;
-  }
   if ((seccion == SeccionPrincipal.reservas ||
           seccion == SeccionPrincipal.perfil) &&
       !sesion.iniciada) {
-    sesion.solicitarDestino(ruta);
-    _sustituir(context, const LoginScreen(), '/acceso');
+    await abrirAcceso(context, destinoPendiente: ruta);
     return;
   }
-  final destino = switch (seccion) {
-    SeccionPrincipal.inicio => const InicioScreen(),
-    SeccionPrincipal.espacios => const EspaciosScreen(),
-    SeccionPrincipal.reservas => const MisReservasScreen(),
-    SeccionPrincipal.perfil => const PerfilScreen(),
+  final router = GoRouter.of(context);
+  final navegacion = NavegacionAplicacion.maybeOf(context);
+  if (navegacion == null) {
+    router.go(ruta);
+    return;
+  }
+  final segmentos = GoRouterState.of(context).uri.pathSegments;
+  if (segmentos.length >= 3 &&
+      segmentos[0] == 'espacios' &&
+      segmentos[2] == 'reservar') {
+    final contenedor = context
+        .getElementForInheritedWidgetOfExactType<NavegacionAplicacion>();
+    router.go(DestinosApp.detalleEspacio(segmentos[1]));
+    await WidgetsBinding.instance.endOfFrame;
+    // El formulario ya se ha retirado; la navegación pertenece al contenedor.
+    if (contenedor == null || !contenedor.mounted) return;
+  }
+  final indice = switch (seccion) {
+    SeccionPrincipal.inicio => 0,
+    SeccionPrincipal.espacios => 1,
+    SeccionPrincipal.reservas => 2,
+    SeccionPrincipal.perfil => 3,
   };
-  _sustituir(context, destino, ruta);
-}
-
-void _sustituir(BuildContext context, Widget destino, String ruta) {
-  Navigator.of(context).pushAndRemoveUntil<void>(
-    PageRouteBuilder<void>(
-      settings: RouteSettings(name: ruta),
-      pageBuilder: (context, animation, secondaryAnimation) => destino,
-      transitionDuration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 160),
-      reverseTransitionDuration: Duration.zero,
-      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-          FadeTransition(opacity: animation, child: child),
-    ),
-    (route) => false,
+  navegacion.shell.goBranch(
+    indice,
+    initialLocation: indice == navegacion.shell.currentIndex,
   );
 }
 
@@ -105,36 +68,15 @@ Future<void> explorarEspacios(
       !context.mounted) {
     return;
   }
-  final router = GoRouter.maybeOf(context);
-  if (router != null) {
-    router.go(DestinosApp.espacios);
-    return;
-  }
-  _sustituir(context, const EspaciosScreen(), '/espacios');
+  context.go(DestinosApp.espacios);
 }
 
-/// El mismo detalle se abre desde Inicio y desde el catálogo.
+/// El detalle pertenece a Explorar, también al abrirlo desde un carrusel.
 void abrirDetalleEspacio(
   BuildContext context,
   Espacio espacio, {
   FranjaDisponibilidad? turnoInicial,
-}) {
-  final ruta = DestinosApp.detalleEspacio(espacio.id);
-  final router = GoRouter.maybeOf(context);
-  if (router != null) {
-    // El detalle pertenece a Explorar, también si se llega desde un carrusel.
-    // Su pila queda formada por el catálogo y la pista, sin mezclar ramas.
-    router.go(ruta, extra: turnoInicial);
-    return;
-  }
-  Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      settings: RouteSettings(name: ruta),
-      builder: (_) =>
-          EspacioDetalleScreen(espacio: espacio, turnoInicial: turnoInicial),
-    ),
-  );
-}
+}) => context.go(DestinosApp.detalleEspacio(espacio.id), extra: turnoInicial);
 
 Future<void> abrirAcceso(
   BuildContext context, {
@@ -146,111 +88,44 @@ Future<void> abrirAcceso(
   if (destinoPendiente != null) {
     sesion.solicitarDestino(destinoPendiente, turno: turnoInicial);
   }
-  final router = GoRouter.maybeOf(context);
-  if (router != null) {
-    router.go(
-      Uri(
-        path: DestinosApp.acceso,
-        queryParameters: destinoPendiente == null
-            ? null
-            : {'from': destinoPendiente},
-      ).toString(),
-    );
-    return;
-  }
-  Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      settings: const RouteSettings(name: '/acceso'),
-      builder: (_) => const LoginScreen(),
-    ),
+  context.go(
+    Uri(
+      path: DestinosApp.acceso,
+      queryParameters: destinoPendiente == null
+          ? null
+          : {'from': destinoPendiente},
+    ).toString(),
   );
 }
 
-/// Conserva el espacio solicitado mientras se completa el acceso o el registro.
 Future<void> abrirReserva(
   BuildContext context,
   String espacioId, {
   FranjaDisponibilidad? turnoInicial,
 }) async {
-  final dependencias = AplicacionScope.of(context);
-  if (!dependencias.sesion.iniciada) {
+  if (!AplicacionScope.of(context).sesion.iniciada) {
     await abrirAcceso(
       context,
-      destinoPendiente: '/espacios/$espacioId/reservar',
+      destinoPendiente: DestinosApp.reservar(espacioId),
       turnoInicial: turnoInicial,
     );
     return;
   }
   if (!await confirmarSalidaFormulario(context) || !context.mounted) return;
-  final router = GoRouter.maybeOf(context);
-  if (router != null) {
-    router.push(DestinosApp.reservar(espacioId), extra: turnoInicial);
-    return;
-  }
-  Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      settings: RouteSettings(name: '/espacios/$espacioId/reservar'),
-      builder: (_) =>
-          NuevaReservaScreen(espacioId: espacioId, turnoInicial: turnoInicial),
-    ),
-  );
+  context.push(DestinosApp.reservar(espacioId), extra: turnoInicial);
 }
 
 void completarAcceso(BuildContext context) {
-  final dependencias = AplicacionScope.of(context);
-  final sesion = dependencias.sesion;
+  final sesion = AplicacionScope.of(context).sesion;
   if (!sesion.iniciada) return;
-  final router = GoRouter.maybeOf(context);
   final ruta =
       sesion.destinoPendiente ??
-      (router == null
-          ? DestinosApp.inicio
-          : DestinosApp.destinoTrasAcceso(
-              GoRouterState.of(context).uri.queryParameters['from'],
-            ));
+      DestinosApp.destinoTrasAcceso(
+        GoRouterState.of(context).uri.queryParameters['from'],
+      );
   final turno = sesion.turnoPendiente;
   sesion.limpiarDestino();
-  if (router != null) {
-    router.go(ruta, extra: turno);
-    return;
-  }
-  final partes = Uri.tryParse(ruta)?.pathSegments ?? <String>[];
-  if (partes.length == 3 &&
-      partes[0] == 'espacios' &&
-      partes[2] == 'reservar') {
-    final espacio = dependencias.espacios.buscar(partes[1]);
-    if (espacio != null) {
-      // El regreso desde el acceso recupera también el detalle bajo el formulario.
-      _sustituir(
-        context,
-        EspacioDetalleScreen(espacio: espacio, turnoInicial: turno),
-        '/espacios/${espacio.id}',
-      );
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          settings: RouteSettings(name: ruta),
-          builder: (_) =>
-              NuevaReservaScreen(espacioId: espacio.id, turnoInicial: turno),
-        ),
-      );
-    } else {
-      _sustituir(context, NuevaReservaScreen(espacioId: partes[1]), ruta);
-    }
-  } else if (ruta == '/reservas') {
-    _sustituir(context, const MisReservasScreen(), ruta);
-  } else if (ruta == '/perfil') {
-    _sustituir(context, const PerfilScreen(), ruta);
-  } else if (partes.length == 2 && partes[0] == 'espacios') {
-    _sustituir(
-      context,
-      EspacioDetalleScreen(espacio: dependencias.espacios.buscar(partes[1])),
-      ruta,
-    );
-  } else if (ruta == DestinosApp.espacios) {
-    _sustituir(context, const EspaciosScreen(), '/espacios');
-  } else {
-    _sustituir(context, const InicioScreen(), DestinosApp.inicio);
-  }
+  context.go(ruta, extra: turno);
 }
 
 /// Acceso al perfil compartido por las cabeceras de la sesión.

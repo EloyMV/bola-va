@@ -7,16 +7,14 @@ import '../../core/aplicacion_scope.dart';
 import '../../core/destinos_app.dart';
 import '../../core/formatters/formatos.dart';
 import '../../core/theme/app_espaciado.dart';
-import '../../core/theme/app_preferencias.dart';
 import '../../core/ui/dato_etiqueta.dart';
 import '../../core/ui/estado_vacio.dart';
+import '../../core/ui/estado_ruta.dart';
 import '../../core/ui/pagina_base.dart';
 import '../../core/ui/proteccion_formulario.dart';
 import '../../core/ui/seccion_contenido.dart';
-import '../../espacios/ui/espacio_detalle_screen.dart';
 import '../view_models/nueva_reserva_view_model.dart';
 import 'resumen_precio_reserva.dart';
-import 'revision_reserva_screen.dart';
 export 'confirmacion_reserva_screen.dart';
 
 class NuevaReservaScreen extends StatefulWidget {
@@ -40,10 +38,17 @@ class NuevaReservaScreen extends StatefulWidget {
 
 class _NuevaReservaState extends State<NuevaReservaScreen> {
   var _formulario = GlobalKey<FormState>();
-  final _asistentes = TextEditingController();
-  final _fecha = TextEditingController();
+  late final TextEditingController _asistentes;
+  late final TextEditingController _fecha;
   NuevaReservaViewModel? vm;
   bool _inicializado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _asistentes = TextEditingController();
+    _fecha = TextEditingController();
+  }
 
   @override
   void didChangeDependencies() {
@@ -56,7 +61,11 @@ class _NuevaReservaState extends State<NuevaReservaScreen> {
         id,
         fechaActual: widget.fechaActual,
         turnoInicial: widget.turnoInicial,
-        horarioFavorito: AppPreferencias.horarioFavorito.value,
+        horarioFavorito: AplicacionScope.of(context)
+            .sesion
+            .preferencias
+            .horarioFavorito
+            .value,
       );
       _sincronizar();
     }
@@ -113,60 +122,31 @@ class _NuevaReservaState extends State<NuevaReservaScreen> {
         !mounted) {
       return;
     }
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      if (router.canPop()) {
-        router.pop();
-      } else {
-        _abrirDetalle();
-      }
-      return;
-    }
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop();
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
     } else {
       _abrirDetalle();
     }
   }
 
-  void _abrirDetalle() {
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      router.go(DestinosApp.detalleEspacio(vm!.espacio.id));
-      return;
-    }
-    Navigator.of(context).pushReplacement<void, void>(
-      MaterialPageRoute<void>(
-        settings: RouteSettings(name: '/espacios/${vm!.espacio.id}'),
-        builder: (_) => EspacioDetalleScreen(espacio: vm!.espacio),
-      ),
-    );
-  }
+  void _abrirDetalle() =>
+      context.go(DestinosApp.detalleEspacio(vm!.espacio.id));
 
   void _continuar() {
     final correcto = vm!.continuar();
     _formulario.currentState?.validate();
     if (!correcto) return;
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      router.push(DestinosApp.revisionReserva(vm!.espacio.id), extra: vm!);
-      return;
-    }
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        settings: RouteSettings(
-          name: '/espacios/${vm!.espacio.id}/reservar/revision',
-        ),
-        builder: (_) => RevisionReservaScreen(viewModel: vm!),
-      ),
-    );
+    context.push(DestinosApp.revisionReserva(vm!.espacio.id), extra: vm!);
   }
 
   @override
   Widget build(BuildContext context) {
     final borrador = vm;
     if (borrador == null) {
+      if (widget.espacioId != null || widget.espacio != null) {
+        return const EspacioNoEncontrado();
+      }
       return PaginaBase(
         titulo: 'Nueva reserva',
         child:
@@ -326,7 +306,10 @@ class _NuevaReservaState extends State<NuevaReservaScreen> {
                     ),
                     const SizedBox(height: AppEspaciado.md),
                     ValueListenableBuilder<bool>(
-                      valueListenable: AppPreferencias.avisosReservas,
+                      valueListenable: AplicacionScope.of(context)
+                          .sesion
+                          .preferencias
+                          .avisosReservas,
                       builder: (context, mostrar, child) => mostrar
                           ? const Padding(
                               key: Key('aviso-reserva'),

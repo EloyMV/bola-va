@@ -12,13 +12,23 @@ import 'espacios_repository.dart';
 import 'usuarios_repository.dart';
 
 class ReservasRepository extends ChangeNotifier {
-  ReservasRepository(this.servicio, this.espacios, this.usuarios) {
+  ReservasRepository(
+    this.servicio,
+    this.espacios,
+    this.usuarios, {
+    required Usuario? Function() usuarioActual,
+    this.cambiosSesion,
+  }) : _obtenerUsuarioActual = usuarioActual {
     servicio.addListener(notifyListeners);
     usuarios.addListener(notifyListeners);
+    cambiosSesion?.addListener(notifyListeners);
   }
   final DatosSimuladosService servicio;
   final EspaciosRepository espacios;
   final UsuariosRepository usuarios;
+  final Usuario? Function() _obtenerUsuarioActual;
+  final Listenable? cambiosSesion;
+  Usuario? get usuarioActual => _obtenerUsuarioActual();
   DateTime ahora() => servicio.reloj();
   List<Reserva> get todas => List.unmodifiable(
     servicio.obtenerReservas().map(
@@ -29,7 +39,7 @@ class ReservasRepository extends ChangeNotifier {
     ),
   );
   List<Reserva> get delUsuarioActual {
-    final usuario = usuarios.actual;
+    final usuario = usuarioActual;
     if (usuario == null) return const [];
     return todas.where((reserva) => reserva.usuario.id == usuario.id).toList();
   }
@@ -99,7 +109,7 @@ class ReservasRepository extends ChangeNotifier {
     DateTime? fechaActual,
   }) {
     final pista = espacios.buscar(espacio.id);
-    final usuarioActual = usuarios.actual;
+    final usuarioActual = this.usuarioActual;
     if (pista == null ||
         usuarioActual == null ||
         usuario.id != usuarioActual.id ||
@@ -145,6 +155,7 @@ class ReservasRepository extends ChangeNotifier {
   void restablecer() => servicio.restablecer();
   @override
   void dispose() {
+    cambiosSesion?.removeListener(notifyListeners);
     servicio.removeListener(notifyListeners);
     usuarios.removeListener(notifyListeners);
     super.dispose();

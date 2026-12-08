@@ -3,17 +3,21 @@ import 'package:proyecto/data/repositories/usuarios_repository.dart';
 import 'package:proyecto/data/services/datos_demo.dart';
 import 'package:proyecto/data/services/datos_simulados_service.dart';
 import 'package:proyecto/domain/validaciones/reglas_acceso.dart';
+import 'package:proyecto/ui/core/sesion_view_model.dart';
 
 void main() {
   late DatosSimuladosService servicio;
   late UsuariosRepository usuarios;
+  late SesionViewModel sesion;
 
   setUp(() {
     servicio = DatosSimuladosService(reloj: () => DateTime(2026, 11, 27, 8));
     usuarios = UsuariosRepository(servicio);
+    sesion = SesionViewModel(usuarios);
   });
 
   tearDown(() {
+    sesion.dispose();
     usuarios.dispose();
     servicio.dispose();
   });
@@ -45,7 +49,7 @@ void main() {
       usuarios.autenticar('desconocido', DatosDemo.contrasenaInicial),
       isNull,
     );
-    expect(usuarios.actual, isNull);
+    expect(sesion.usuario, isNull);
   });
 
   test('La cuenta de demostración admin inicia sesión con admin', () {
@@ -71,10 +75,10 @@ void main() {
     expect(usuarios.autenticar('LOLA.PADEL', 'MiClave12')?.id, nueva.id);
     expect(usuarios.autenticar('lola@bolava.es', 'MiClave12')?.id, nueva.id);
     expect(usuarios.autenticar('lola.padel', 'miclave12'), isNull);
-    expect(usuarios.iniciarSesion(nueva), isTrue);
-    expect(usuarios.actual?.nombreUsuario, 'lola.padel');
-    usuarios.cerrarSesion();
-    expect(usuarios.actual, isNull);
+    expect(sesion.iniciar(nueva), isTrue);
+    expect(sesion.usuario?.nombreUsuario, 'lola.padel');
+    sesion.cerrar();
+    expect(sesion.usuario, isNull);
   });
 
   test('El alta impide nombres y correos duplicados por separado', () {
@@ -156,9 +160,9 @@ void main() {
       correo: 'lola@bolava.es',
       contrasena: 'clave123',
     )!;
-    usuarios.iniciarSesion(nueva);
+    sesion.iniciar(nueva);
     servicio.restablecer();
-    expect(usuarios.actual, isNull);
+    expect(sesion.usuario, isNull);
     expect(usuarios.nombreUsuarioRegistrado('lola'), isFalse);
     expect(usuarios.autenticar('lola', 'clave123'), isNull);
     expect(servicio.comprobarContrasena(nueva.id, 'clave123'), isFalse);

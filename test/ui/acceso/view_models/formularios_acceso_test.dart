@@ -20,7 +20,7 @@ void main() {
   test('Contraseña incorrecta conserva los campos y el destino pendiente', () {
     final vm = app.crearLogin();
     addTearDown(vm.dispose);
-    app.sesion.destinoPendiente = '/reservas';
+    app.sesion.solicitarDestino('/reservas');
     vm.cambiarIdentificador('alex');
     vm.cambiarContrasena('incorrecta');
     expect(vm.entrar(), isNull);

@@ -68,7 +68,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, const MyApp());
-    datosPrueba.sesion.destinoPendiente = '/reservas';
+    datosPrueba.sesion.solicitarDestino('/reservas');
     await rellenarAcceso(tester, identificador: 'otro_usuario');
     await pulsar(tester, 'Entrar');
     expect(find.text('Los datos de acceso no son correctos'), findsOneWidget);
@@ -128,7 +128,7 @@ void main() {
     'Limpiar confirma cambios y elimina valores y errores sin perder el destino',
     (tester) async {
       await pumpApp(tester, const MyApp());
-      datosPrueba.sesion.destinoPendiente = '/reservas';
+      datosPrueba.sesion.solicitarDestino('/reservas');
       await rellenarAcceso(tester, identificador: 'otro_usuario');
       await pulsar(tester, 'Entrar');
       await pulsar(tester, 'Limpiar');
@@ -160,7 +160,7 @@ void main() {
     'Registro conserva el formulario de acceso y el destino pendiente',
     (tester) async {
       await pumpApp(tester, const MyApp());
-      datosPrueba.sesion.destinoPendiente = '/reservas';
+      datosPrueba.sesion.solicitarDestino('/reservas');
       await tester.enterText(find.byType(TextFormField).first, 'mi_usuario');
       await pulsar(tester, 'Registrarse');
       expect(find.byType(RegistroScreen), findsOneWidget);

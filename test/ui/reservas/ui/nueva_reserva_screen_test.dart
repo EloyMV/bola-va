@@ -144,7 +144,7 @@ void main() {
           .viewModel!;
       final creada = datosPrueba.reservasRepository.crear(
         espacio: vm.espacio,
-        usuario: datosPrueba.usuariosRepository.actual!,
+        usuario: datosPrueba.sesion.usuario!,
         actividad: 'Pádel',
         inicio: vm.inicio!,
         fin: vm.fin!,
@@ -256,7 +256,7 @@ void main() {
         correo: 'otra@correo.es',
         contrasena: 'padel5678',
       )!;
-      datosPrueba.usuariosRepository.iniciarSesion(otra);
+      datosPrueba.sesion.iniciar(otra);
       await pumpApp(
         tester,
         MaterialApp(
@@ -265,7 +265,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No se ha encontrado la reserva'), findsOneWidget);
+      expect(find.text('Reserva no disponible'), findsOneWidget);
       expect(find.text('Reserva confirmada'), findsNothing);
       expect(find.text(reservaAjena.usuario.nombre), findsNothing);
       expect(find.text(reservaAjena.espacio.nombre), findsNothing);

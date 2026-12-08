@@ -10,7 +10,6 @@ import '../../core/ui/proteccion_formulario.dart';
 import '../view_models/login_view_model.dart';
 import 'campo_acceso.dart';
 import 'pagina_acceso.dart';
-import 'registro_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.contenido, this.usuarioCreado});
@@ -25,8 +24,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   LoginViewModel? _viewModel;
   GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final _identificadorController = TextEditingController();
-  final _contrasenaController = TextEditingController();
+  late final TextEditingController _identificadorController;
+  late final TextEditingController _contrasenaController;
   bool _sincronizando = false;
   bool _intentoAcceso = false;
 
@@ -35,6 +34,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    _identificadorController = TextEditingController();
+    _contrasenaController = TextEditingController();
     _identificadorController.addListener(_actualizarIdentificador);
     _contrasenaController.addListener(_actualizarContrasena);
   }
@@ -78,24 +79,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _abrirRegistro() async {
     // El acceso conserva sus campos mientras Registro está encima.
-    final router = GoRouter.maybeOf(context);
-    final Usuario? usuario;
-    if (router != null) {
-      final destino = GoRouterState.of(context).uri.queryParameters['from'];
-      usuario = await router.push<Usuario>(
-        Uri(
-          path: DestinosApp.registro,
-          queryParameters: destino == null ? null : {'from': destino},
-        ).toString(),
-      );
-    } else {
-      usuario = await Navigator.of(context).push<Usuario>(
-        MaterialPageRoute<Usuario>(
-          settings: const RouteSettings(name: '/registro'),
-          builder: (_) => const RegistroScreen(),
-        ),
-      );
-    }
+    final router = GoRouter.of(context);
+    final destino = GoRouterState.of(context).uri.queryParameters['from'];
+    final usuario = await router.push<Usuario>(
+      Uri(
+        path: DestinosApp.registro,
+        queryParameters: destino == null ? null : {'from': destino},
+      ).toString(),
+    );
     if (!mounted || usuario == null) return;
     vm.cargarUsuario(usuario);
     _sincronizarControles();

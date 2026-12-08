@@ -7,60 +7,80 @@ import '../../../data/repositories/reservas_repository.dart';
 import '../../../data/repositories/disponibilidad_repository.dart';
 
 import '../../../data/repositories/espacios_repository.dart';
-import '../../../data/repositories/usuarios_repository.dart';
+import '../../core/sesion_view_model.dart';
 
 class EspaciosViewModel extends ChangeNotifier {
   EspaciosViewModel(
     this.catalogo,
     this.disponibilidad,
     this.reservas,
-    this.usuarios,
+    this.sesion,
   ) {
     referencia = reservas.ahora();
-    fechaSeleccionada = DateTime(
+    _fechaSeleccionada = DateTime(
       referencia.year,
       referencia.month,
       referencia.day,
     );
     reservas.addListener(notifyListeners);
-    usuarios.addListener(notifyListeners);
+    sesion.addListener(notifyListeners);
   }
   final EspaciosRepository catalogo;
   final DisponibilidadRepository disponibilidad;
   final ReservasRepository reservas;
-  final UsuariosRepository usuarios;
+  final SesionViewModel sesion;
   late final DateTime referencia;
-  late DateTime fechaSeleccionada;
-  int indiceTurno = 0;
+  late DateTime _fechaSeleccionada;
+  int _indiceTurno = 0;
+  DateTime get fechaSeleccionada => _fechaSeleccionada;
+  int get indiceTurno => _indiceTurno;
   List<Espacio> get espacios => catalogo.todos;
   Espacio? buscar(String id) => catalogo.buscar(id);
-  String get nombreUsuario => usuarios.actual?.nombre ?? '';
-  List<DisponibilidadDia> get semana => disponibilidad.disponibilidadSemana(
-    espacios.first.id,
-    referencia: referencia,
+  String get nombreUsuario => sesion.usuario?.nombre ?? '';
+  List<DisponibilidadDia> get semana => espacios.isEmpty
+      ? const []
+      : List.unmodifiable(
+          disponibilidad
+              .disponibilidadSemana(espacios.first.id, referencia: referencia)
+              .map(
+                (dia) => DisponibilidadDia(
+                  fecha: dia.fecha,
+                  franjas: List.unmodifiable(dia.franjas),
+                ),
+              ),
+        );
+  List<FranjaDisponibilidad> get turnos => List.unmodifiable(
+    semana.where((d) => d.fecha == fechaSeleccionada).expand((d) => d.franjas),
   );
-  List<FranjaDisponibilidad> get turnos =>
-      semana.firstWhere((d) => d.fecha == fechaSeleccionada).franjas;
   FranjaDisponibilidad get turno => turnos[indiceTurno];
-  bool estaLibre(Espacio espacio) => disponibilidad
-      .disponibilidadSemana(espacio.id, referencia: referencia)
-      .firstWhere((d) => d.fecha == fechaSeleccionada)
-      .franjas[indiceTurno]
-      .libre;
+  bool estaLibre(Espacio espacio) {
+    final franjas = disponibilidad
+        .disponibilidadSemana(espacio.id, referencia: referencia)
+        .where((d) => d.fecha == fechaSeleccionada)
+        .expand((d) => d.franjas)
+        .toList();
+    return indiceTurno < franjas.length && franjas[indiceTurno].libre;
+  }
+
   void seleccionarDia(DateTime fecha) {
-    fechaSeleccionada = fecha;
+    if (fecha == fechaSeleccionada || !semana.any((d) => d.fecha == fecha)) {
+      return;
+    }
+    _fechaSeleccionada = fecha;
+    _indiceTurno = 0;
     notifyListeners();
   }
 
   void seleccionarTurno(int indice) {
-    indiceTurno = indice;
+    if (indice < 0 || indice >= turnos.length || indice == indiceTurno) return;
+    _indiceTurno = indice;
     notifyListeners();
   }
 
   @override
   void dispose() {
     reservas.removeListener(notifyListeners);
-    usuarios.removeListener(notifyListeners);
+    sesion.removeListener(notifyListeners);
     super.dispose();
   }
 }

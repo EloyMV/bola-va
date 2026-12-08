@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/aplicacion_scope.dart';
 import '../../core/theme/app_espaciado.dart';
-import '../../core/theme/app_preferencias.dart';
 import '../../core/theme/colores_estado.dart';
 import '../../core/ui/seccion_contenido.dart';
 
@@ -10,6 +10,7 @@ class AccesibilidadPerfil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final preferencias = AplicacionScope.of(context).sesion.preferencias;
     return SeccionContenido(
       titulo: 'Accesibilidad',
       icono: Icons.accessibility_new,
@@ -17,7 +18,7 @@ class AccesibilidadPerfil extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ValueListenableBuilder<double>(
-            valueListenable: AppPreferencias.escalaTexto,
+            valueListenable: preferencias.escalaTexto,
             builder: (context, escala, child) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -42,7 +43,7 @@ class AccesibilidadPerfil extends StatelessWidget {
                         semanticFormatterCallback: (valor) =>
                             '${(valor * 100).round()} por ciento',
                         onChanged: (valor) {
-                          AppPreferencias.escalaTexto.value = valor;
+                          preferencias.cambiarEscalaTexto(valor);
                         },
                       ),
                     ),
@@ -57,7 +58,7 @@ class AccesibilidadPerfil extends StatelessWidget {
           ),
           const SizedBox(height: AppEspaciado.md),
           ValueListenableBuilder<bool>(
-            valueListenable: AppPreferencias.apoyoDaltonismo,
+            valueListenable: preferencias.apoyoDaltonismo,
             builder: (context, apoyo, child) => SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Apoyo para daltonismo rojo-verde'),
@@ -66,7 +67,7 @@ class AccesibilidadPerfil extends StatelessWidget {
               ),
               value: apoyo,
               onChanged: (valor) {
-                AppPreferencias.apoyoDaltonismo.value = valor;
+                preferencias.cambiarApoyoDaltonismo(valor);
               },
             ),
           ),
@@ -93,7 +94,7 @@ class AccesibilidadPerfil extends StatelessWidget {
           ),
           const SizedBox(height: AppEspaciado.md),
           ValueListenableBuilder<bool>(
-            valueListenable: AppPreferencias.reducirEfectos,
+            valueListenable: preferencias.reducirEfectos,
             builder: (context, reducir, child) => SwitchListTile(
               key: const Key('reducir-efectos'),
               contentPadding: EdgeInsets.zero,
@@ -103,18 +104,14 @@ class AccesibilidadPerfil extends StatelessWidget {
               ),
               value: reducir,
               onChanged: (valor) {
-                AppPreferencias.reducirEfectos.value = valor;
+                preferencias.cambiarReducirEfectos(valor);
               },
             ),
           ),
           const SizedBox(height: AppEspaciado.sm),
           TextButton.icon(
             key: const Key('restablecer-accesibilidad'),
-            onPressed: () {
-              AppPreferencias.escalaTexto.value = 1;
-              AppPreferencias.apoyoDaltonismo.value = false;
-              AppPreferencias.reducirEfectos.value = false;
-            },
+            onPressed: preferencias.restablecerAccesibilidad,
             icon: const Icon(Icons.restart_alt),
             label: const Text('Restablecer accesibilidad'),
           ),

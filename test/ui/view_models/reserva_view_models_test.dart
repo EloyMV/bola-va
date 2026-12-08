@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/domain/models/franja_disponibilidad.dart';
 import 'package:proyecto/domain/models/espacio.dart';
+import 'package:proyecto/domain/models/reserva.dart';
 import 'package:proyecto/ui/reservas/view_models/nueva_reserva_view_model.dart';
 import 'package:proyecto/domain/models/servicio_extra.dart';
 import 'package:proyecto/ui/core/app_dependencias.dart';
@@ -9,7 +10,7 @@ void main() {
   late AppDependencias app;
   setUp(() {
     app = AppDependencias(reloj: () => DateTime(2026, 11, 13, 8));
-    app.usuariosRepository.iniciarSesion(app.usuariosRepository.inicial);
+    app.sesion.iniciar(app.usuariosRepository.inicial);
   });
   tearDown(() => app.dispose());
 
@@ -98,7 +99,7 @@ void main() {
       expect(app.reservasRepository.todas, hasLength(cantidadInicial));
       final reserva = vm.confirmar()!;
       expect(reserva.actividad, 'Clases');
-      expect(reserva.usuario.id, app.usuariosRepository.actual!.id);
+      expect(reserva.usuario.id, app.sesion.usuario!.id);
       expect(reserva.totalCentimos, precio);
       expect(reserva.asistentes, hasLength(2));
       expect(vm.confirmar(), isNull);
@@ -107,7 +108,10 @@ void main() {
         hasLength(1),
       );
       app.reservas.cancelar(reserva.id);
-      expect(app.reservas.reservas.any((r) => r.id == reserva.id), isFalse);
+      expect(
+        app.reservas.reservas.singleWhere((r) => r.id == reserva.id).estado,
+        EstadoReserva.cancelada,
+      );
     },
   );
 
@@ -125,7 +129,7 @@ void main() {
     );
     final vm = NuevaReservaViewModel(
       alterado,
-      app.usuariosRepository.actual!,
+      app.sesion.usuario!,
       app.disponibilidadRepository,
       app.reservasRepository,
     );
@@ -162,7 +166,7 @@ void main() {
     var reloj = DateTime(2026, 11, 13, 8);
     final otra = AppDependencias(reloj: () => reloj);
     addTearDown(otra.dispose);
-    otra.usuariosRepository.iniciarSesion(otra.usuariosRepository.inicial);
+    otra.sesion.iniciar(otra.usuariosRepository.inicial);
     final vm = otra.crearNuevaReserva(otra.espacios.espacios.first);
     addTearDown(vm.dispose);
     expect(vm.continuar(), isTrue);
@@ -186,7 +190,7 @@ void main() {
         correo: 'otra@correo.es',
         contrasena: 'padel5678',
       )!;
-      app.usuariosRepository.iniciarSesion(nueva);
+      app.sesion.iniciar(nueva);
       expect(vm.confirmar(), isNull);
       expect(vm.error, contains('sesión'));
       expect(app.reservasRepository.delUsuarioActual, isEmpty);

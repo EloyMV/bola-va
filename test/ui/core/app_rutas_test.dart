@@ -99,13 +99,15 @@ void main() {
       '/reservas/panoramica',
     );
     expect(find.byType(ReservaNoDisponible), findsOneWidget);
-    expect(find.byType(ConfirmacionReservaScreen), findsNothing);
+    // El contenedor resuelve el identificador, pero solo presenta el error.
+    expect(find.text('Reserva confirmada'), findsNothing);
+    expect(find.text('Pista Panorámica'), findsNothing);
     expect(datosPrueba.reservasRepository.buscarPropia('panoramica'), isNull);
     expect(find.text('Álex García'), findsNothing);
     await tester.tap(find.text('Ver mis reservas'));
     await tester.pumpAndSettle();
     expect(find.byType(MisReservasScreen), findsOneWidget);
-    expect(find.text('No tienes reservas próximas.'), findsOneWidget);
+    expect(find.text('Todavía no tienes reservas.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

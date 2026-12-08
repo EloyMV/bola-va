@@ -9,7 +9,15 @@ class MisReservasViewModel extends ChangeNotifier {
   }
   final ReservasRepository repository;
   final DateTime? fechaActual;
-  List<Reserva> get reservas => repository.proximas(fechaActual: fechaActual);
+  List<Reserva> get reservas {
+    final propias = repository.delUsuarioActual.toList()
+      ..sort((a, b) => a.inicio.compareTo(b.inicio));
+    return List.unmodifiable(propias);
+  }
+
+  bool puedeCancelar(Reserva reserva) =>
+      reserva.estado != EstadoReserva.cancelada &&
+      reserva.inicio.isAfter(fechaActual ?? repository.ahora());
   void cancelar(String id) => repository.cancelar(id);
   @override
   void dispose() {

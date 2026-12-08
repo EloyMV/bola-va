@@ -28,6 +28,8 @@ class AppDependencias {
       servicio,
       espaciosRepository,
       usuariosRepository,
+      usuarioActual: () => sesion.usuario,
+      cambiosSesion: sesion,
     );
     disponibilidadRepository = DisponibilidadRepository(reservasRepository);
     comentariosRepository = ComentariosRepository(servicio);
@@ -35,14 +37,10 @@ class AppDependencias {
       espaciosRepository,
       disponibilidadRepository,
       reservasRepository,
-      usuariosRepository,
+      sesion,
     );
     reservas = MisReservasViewModel(reservasRepository);
-    perfil = PerfilViewModel(
-      usuariosRepository,
-      espaciosRepository,
-      reservasRepository,
-    );
+    perfil = PerfilViewModel(sesion, espaciosRepository, reservasRepository);
   }
   late final DatosSimuladosService servicio;
   late final EspaciosRepository espaciosRepository;
@@ -68,10 +66,11 @@ class AppDependencias {
 
   RegistroViewModel crearRegistro() => RegistroViewModel(usuariosRepository);
   DetalleEspacioViewModel crearDetalle(
-    Espacio espacio, {
+    String espacioId, {
     FranjaDisponibilidad? turnoInicial,
   }) => DetalleEspacioViewModel(
-    espacio,
+    espacioId,
+    espaciosRepository,
     disponibilidadRepository,
     reservasRepository,
     turnoInicial: turnoInicial,
@@ -83,8 +82,7 @@ class AppDependencias {
     String horarioFavorito = 'Tarde',
   }) => NuevaReservaViewModel(
     espacio,
-    usuariosRepository.actual ??
-        (throw StateError('Inicia sesión para reservar.')),
+    sesion.usuario ?? (throw StateError('Inicia sesión para reservar.')),
     disponibilidadRepository,
     reservasRepository,
     fechaActual: fechaActual,
@@ -97,21 +95,22 @@ class AppDependencias {
     FranjaDisponibilidad? turnoInicial,
     String horarioFavorito = 'Tarde',
   }) {
-    final espacio = espaciosRepository.buscar(espacioId);
-    if (espacio == null || !sesion.iniciada) return null;
-    return crearNuevaReserva(
-      espacio,
+    final usuario = sesion.usuario;
+    if (usuario == null) return null;
+    return NuevaReservaViewModel.crearPorId(
+      espacioId,
+      usuario,
+      disponibilidadRepository,
+      reservasRepository,
+      espaciosRepository,
       fechaActual: fechaActual,
       turnoInicial: turnoInicial,
       horarioFavorito: horarioFavorito,
     );
   }
 
-  OpinionesViewModel crearOpiniones(Espacio espacio) => OpinionesViewModel(
-    espacio,
-    usuariosRepository.actual,
-    comentariosRepository,
-  );
+  OpinionesViewModel crearOpiniones(Espacio espacio) =>
+      OpinionesViewModel(espacio, sesion.usuario, comentariosRepository);
   MisReservasViewModel crearMisReservas({DateTime? fechaActual}) =>
       MisReservasViewModel(reservasRepository, fechaActual: fechaActual);
   ConfirmacionReservaViewModel crearConfirmacionReserva(String id) =>

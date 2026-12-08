@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_preferencias.dart';
+import '../aplicacion_scope.dart';
 
 /// Aplica los ajustes de la app sin reemplazar los ajustes del dispositivo.
 class ConfiguracionAccesible extends StatelessWidget {
@@ -10,8 +10,9 @@ class ConfiguracionAccesible extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final preferencias = AplicacionScope.of(context).sesion.preferencias;
     return ListenableBuilder(
-      listenable: AppPreferencias.accesibilidad,
+      listenable: preferencias.accesibilidad,
       child: child,
       builder: (context, contenido) {
         final sistema = MediaQuery.of(context);
@@ -19,11 +20,10 @@ class ConfiguracionAccesible extends StatelessWidget {
           data: sistema.copyWith(
             textScaler: _EscalaDeTexto(
               sistema.textScaler,
-              AppPreferencias.escalaTexto.value,
+              preferencias.escalaTexto.value,
             ),
             disableAnimations:
-                sistema.disableAnimations ||
-                AppPreferencias.reducirEfectos.value,
+                sistema.disableAnimations || preferencias.reducirEfectos.value,
           ),
           child: contenido!,
         );

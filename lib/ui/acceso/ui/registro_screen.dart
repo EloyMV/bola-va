@@ -7,7 +7,6 @@ import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/proteccion_formulario.dart';
 import '../view_models/registro_view_model.dart';
 import 'campo_acceso.dart';
-import 'login_screen.dart';
 import 'pagina_acceso.dart';
 
 class RegistroScreen extends StatefulWidget {
@@ -22,10 +21,10 @@ class RegistroScreen extends StatefulWidget {
 class _RegistroScreenState extends State<RegistroScreen> {
   RegistroViewModel? _viewModel;
   GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final _nombreController = TextEditingController();
-  final _nombreUsuarioController = TextEditingController();
-  final _correoController = TextEditingController();
-  final _contrasenaController = TextEditingController();
+  late final TextEditingController _nombreController;
+  late final TextEditingController _nombreUsuarioController;
+  late final TextEditingController _correoController;
+  late final TextEditingController _contrasenaController;
   bool _sincronizando = false;
   bool _intentoRegistro = false;
   bool _salidaAutorizada = false;
@@ -35,6 +34,11 @@ class _RegistroScreenState extends State<RegistroScreen> {
   @override
   void initState() {
     super.initState();
+    _nombreController = TextEditingController();
+    _nombreUsuarioController = TextEditingController();
+    _correoController = TextEditingController();
+    _contrasenaController = TextEditingController();
+
     _nombreController.addListener(_actualizarNombre);
     _nombreUsuarioController.addListener(_actualizarNombreUsuario);
     _correoController.addListener(_actualizarCorreo);
@@ -79,25 +83,11 @@ class _RegistroScreenState extends State<RegistroScreen> {
     setState(() => _salidaAutorizada = true);
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      if (router.canPop()) {
-        router.pop(usuario);
-      } else {
-        router.go(_rutaAcceso(), extra: usuario);
-      }
-      return;
-    }
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop(usuario);
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop(usuario);
     } else {
-      navigator.pushReplacement<void, void>(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: '/acceso'),
-          builder: (_) => LoginScreen(usuarioCreado: usuario),
-        ),
-      );
+      router.go(_rutaAcceso(), extra: usuario);
     }
   }
 
@@ -109,19 +99,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
     ).toString();
   }
 
-  void _abrirAccesoSinRuta() {
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      router.go(_rutaAcceso());
-      return;
-    }
-    Navigator.of(context).pushReplacement<void, void>(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/acceso'),
-        builder: (_) => const LoginScreen(),
-      ),
-    );
-  }
+  void _abrirAccesoSinRuta() => context.go(_rutaAcceso());
 
   Future<void> _volver() async {
     if (!await confirmarSalidaFormulario(
@@ -134,17 +112,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
     setState(() => _salidaAutorizada = true);
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      if (router.canPop()) {
-        router.pop();
-      } else {
-        _abrirAccesoSinRuta();
-      }
-      return;
-    }
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
     } else {
       _abrirAccesoSinRuta();
     }

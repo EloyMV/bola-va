@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/domain/models/reserva.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/core/ui/espacio_tarjeta.dart';
+import 'package:proyecto/ui/core/ui/linea_precio.dart';
 import 'package:proyecto/ui/espacios/ui/espacios_screen.dart';
 import 'package:proyecto/ui/inicio/ui/inicio_screen.dart';
 import 'package:proyecto/ui/perfil/ui/perfil_screen.dart';
@@ -94,16 +95,35 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Actividad: Pádel'), findsOneWidget);
-    expect(find.text('Asistentes: 4'), findsOneWidget);
-    expect(find.text('Alquiler de raquetas · 5,00 €'), findsOneWidget);
-    expect(find.text('Cesta de bolas · 3,00 €'), findsOneWidget);
-    expect(find.text('Precio total: 50,00 €'), findsNWidgets(2));
+    expect(find.text('Actividad'), findsOneWidget);
+    expect(find.text('Pádel'), findsOneWidget);
+    expect(find.text('Asistentes (4/4)'), findsOneWidget);
+    for (final extraEsperado in const {
+      'Alquiler de raquetas': '5,00 €',
+      'Cesta de bolas': '3,00 €',
+    }.entries) {
+      final nombre = extraEsperado.key;
+      final precio = extraEsperado.value;
+      final extra = find.byWidgetPredicate(
+        (widget) => widget is LineaPrecio && widget.etiqueta == nombre,
+      );
+      expect(
+        find.descendant(of: extra, matching: find.text(nombre)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: extra, matching: find.text(precio)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Total (EUR)'), findsOneWidget);
+    expect(find.text('50,00 €'), findsOneWidget);
     expect(find.text('Pau Ferrer'), findsOneWidget);
     expect(find.text('600 222 333'), findsOneWidget);
     expect(find.text('pau@bolava.example'), findsOneWidget);
 
-    await tester.tap(find.text('Cerrar'));
+    await tester.ensureVisible(find.text('Ver mis reservas'));
+    await tester.tap(find.text('Ver mis reservas'));
     await tester.pumpAndSettle();
     final indoor = find.byKey(const ValueKey<String>('reserva-indoor'));
     final detallesIndoor = find.descendant(
@@ -114,13 +134,15 @@ void main() {
     await tester.tap(detallesIndoor);
     await tester.pumpAndSettle();
     expect(find.text('Sin extras'), findsOneWidget);
-    expect(find.text('Actividad: Pádel'), findsOneWidget);
-    expect(find.text('Asistentes: 2'), findsOneWidget);
+    expect(find.text('Reserva pendiente'), findsOneWidget);
+    expect(find.text('Actividad'), findsOneWidget);
+    expect(find.text('Pádel'), findsOneWidget);
+    expect(find.text('Asistentes (2/4)'), findsOneWidget);
     expect(find.text('Núria Vidal'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Oculta las reservas del día anterior y conserva las de hoy', (
+  testWidgets('Conserva el historial y no permite cancelar reservas pasadas', (
     tester,
   ) async {
     await pumpApp(
@@ -133,11 +155,18 @@ void main() {
 
     expect(
       find.byKey(const ValueKey<String>('reserva-panoramica')),
-      findsNothing,
+      findsOneWidget,
     );
     expect(
       find.byKey(const ValueKey<String>('reserva-indoor')),
       findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('reserva-panoramica')),
+        matching: find.text('Cancelar'),
+      ),
+      findsNothing,
     );
     expect(find.text('No tienes reservas próximas.'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -199,7 +228,15 @@ void main() {
     await tester.tap(find.text('Sí, cancelar'));
     await tester.pumpAndSettle();
 
-    expect(panoramica, findsNothing);
+    expect(panoramica, findsOneWidget);
+    expect(
+      find.descendant(of: panoramica, matching: find.text('Cancelada')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: panoramica, matching: find.text('Cancelar')),
+      findsNothing,
+    );
     final indoor = find.byKey(const ValueKey<String>('reserva-indoor'));
     expect(indoor, findsOneWidget);
 
@@ -213,8 +250,15 @@ void main() {
     await tester.tap(find.text('Sí, cancelar'));
     await tester.pumpAndSettle();
 
-    expect(indoor, findsNothing);
-    expect(find.text('No tienes reservas próximas.'), findsOneWidget);
+    expect(indoor, findsOneWidget);
+    expect(
+      find.descendant(of: indoor, matching: find.text('Cancelada')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: indoor, matching: find.text('Cancelar')),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -260,13 +304,29 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sí, cancelar'));
     await tester.pumpAndSettle();
-    expect(panoramica, findsNothing);
+    expect(panoramica, findsOneWidget);
+    expect(
+      find.descendant(of: panoramica, matching: find.text('Cancelada')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: panoramica, matching: find.text('Cancelar')),
+      findsNothing,
+    );
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mis reservas'));
     await tester.pumpAndSettle();
     expect(find.byType(MisReservasScreen), findsOneWidget);
-    expect(panoramica, findsNothing);
+    expect(panoramica, findsOneWidget);
+    expect(
+      find.descendant(of: panoramica, matching: find.text('Cancelada')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: panoramica, matching: find.text('Cancelar')),
+      findsNothing,
+    );
     expect(
       datosPrueba.reservasRepository.todas.first.estado,
       EstadoReserva.cancelada,

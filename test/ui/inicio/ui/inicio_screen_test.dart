@@ -38,7 +38,7 @@ void main() {
     final detalle = tester.widget<EspacioDetalleScreen>(
       find.byType(EspacioDetalleScreen),
     );
-    expect(detalle.espacio!.id, 'pro');
+    expect(detalle.espacioId, 'pro');
     expect(detalle.turnoInicial!.inicio, datosPrueba.espacios.turno.inicio);
     expect(detalle.turnoInicial!.fin, datosPrueba.espacios.turno.fin);
     expect(datosPrueba.reservasRepository.todas.length, reservasIniciales);
@@ -75,8 +75,7 @@ void main() {
       expect(
         tester
             .widget<EspacioDetalleScreen>(find.byType(EspacioDetalleScreen))
-            .espacio!
-            .id,
+            .espacioId,
         'pro',
       );
       await tester.tap(find.text('Explorar'));

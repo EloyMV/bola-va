@@ -7,11 +7,11 @@ import '../../core/destinos_app.dart';
 import '../../core/formatters/formatos.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/ui/dato_etiqueta.dart';
-import '../../core/ui/estado_vacio.dart';
+import '../../core/ui/estado_ruta.dart';
+import '../../core/ui/linea_precio.dart';
 import '../../core/ui/pagina_base.dart';
 import '../../core/ui/seccion_contenido.dart';
 import '../view_models/confirmacion_reserva_view_model.dart';
-import 'mis_reservas_screen.dart';
 import 'resumen_precio_reserva.dart';
 
 class ConfirmacionReservaScreen extends StatefulWidget {
@@ -47,20 +47,7 @@ class _ConfirmacionReservaState extends State<ConfirmacionReservaScreen> {
     super.dispose();
   }
 
-  void _misReservas() {
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      router.go(DestinosApp.reservas);
-      return;
-    }
-    Navigator.of(context).pushAndRemoveUntil<void>(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/reservas'),
-        builder: (_) => MisReservasScreen(fechaActual: widget.fechaActual),
-      ),
-      (_) => false,
-    );
-  }
+  void _misReservas() => context.go(DestinosApp.reservas);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -68,35 +55,32 @@ class _ConfirmacionReservaState extends State<ConfirmacionReservaScreen> {
     builder: (context, child) {
       final reserva = vm?.reserva;
       if (reserva == null) {
-        return PaginaBase(
-          titulo: 'Reserva no encontrada',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const EstadoVacio(
-                icono: Icons.event_busy_outlined,
-                titulo: 'No se ha encontrado la reserva',
-                mensaje:
-                    'Comprueba el enlace y la sesión con la que has accedido.',
-              ),
-              FilledButton(
-                onPressed: _misReservas,
-                child: const Text('Ver mis reservas'),
-              ),
-            ],
-          ),
-        );
+        return const ReservaNoDisponible();
       }
+      final contacto = reserva.espacio.contacto;
       return PaginaBase(
-        titulo: 'Reserva confirmada',
-        subtitulo: 'Todo listo para tu próxima partida.',
+        titulo: switch (reserva.estado) {
+          EstadoReserva.confirmada => 'Reserva confirmada',
+          EstadoReserva.pendiente => 'Reserva pendiente',
+          EstadoReserva.cancelada => 'Reserva cancelada',
+        },
+        subtitulo: switch (reserva.estado) {
+          EstadoReserva.confirmada => 'Consulta los datos de tu partida.',
+          EstadoReserva.pendiente =>
+            'La reserva está pendiente de confirmación.',
+          EstadoReserva.cancelada => 'Esta reserva ya no está activa.',
+        },
         anchoMaximo: AppEspaciado.anchoFormulario,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SeccionContenido(
               titulo: reserva.espacio.nombre,
-              icono: Icons.check_circle_outline,
+              icono: switch (reserva.estado) {
+                EstadoReserva.confirmada => Icons.check_circle_outline,
+                EstadoReserva.pendiente => Icons.schedule_outlined,
+                EstadoReserva.cancelada => Icons.event_busy_outlined,
+              },
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -125,16 +109,42 @@ class _ConfirmacionReservaState extends State<ConfirmacionReservaScreen> {
                   DatoEtiqueta(
                     etiqueta: 'Extras',
                     valor: reserva.extras.isEmpty
-                        ? 'Ninguno'
+                        ? 'Sin extras'
                         : reserva.extras
                               .map((extra) => extra.nombre)
                               .join(', '),
                   ),
+                  for (final extra in reserva.extras)
+                    LineaPrecio(
+                      etiqueta: extra.nombre,
+                      importe: extra.totalCentimos,
+                    ),
                 ],
               ),
             ),
             const SizedBox(height: AppEspaciado.md),
             ResumenPrecioReserva(presupuesto: reserva),
+            if (contacto != null) ...[
+              const SizedBox(height: AppEspaciado.md),
+              SeccionContenido(
+                titulo: 'Contacto del espacio',
+                icono: Icons.contact_phone_outlined,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DatoEtiqueta(
+                      etiqueta: 'Responsable',
+                      valor: contacto.nombre,
+                    ),
+                    DatoEtiqueta(
+                      etiqueta: 'Teléfono',
+                      valor: contacto.telefono,
+                    ),
+                    DatoEtiqueta(etiqueta: 'Correo', valor: contacto.correo),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: AppEspaciado.md),
             FilledButton.icon(
               onPressed: _misReservas,

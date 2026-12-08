@@ -10,7 +10,6 @@ import '../../core/ui/pagina_base.dart';
 import '../../core/ui/proteccion_formulario.dart';
 import '../../core/ui/seccion_contenido.dart';
 import '../view_models/nueva_reserva_view_model.dart';
-import 'nueva_reserva_screen.dart';
 import 'resumen_precio_reserva.dart';
 
 class RevisionReservaScreen extends StatelessWidget {
@@ -35,19 +34,7 @@ class RevisionReservaScreen extends StatelessWidget {
             if (espacioId != null)
               FilledButton(
                 onPressed: () {
-                  final router = GoRouter.maybeOf(context);
-                  if (router != null) {
-                    router.go(DestinosApp.reservar(espacioId!));
-                    return;
-                  }
-                  Navigator.of(context).pushReplacement<void, void>(
-                    MaterialPageRoute<void>(
-                      settings: RouteSettings(
-                        name: '/espacios/$espacioId/reservar',
-                      ),
-                      builder: (_) => NuevaReservaScreen(espacioId: espacioId),
-                    ),
-                  );
+                  context.go(DestinosApp.reservar(espacioId!));
                 },
                 child: const Text('Ir al formulario'),
               ),
@@ -155,32 +142,13 @@ class RevisionReservaScreen extends StatelessWidget {
                           : () async {
                               final reserva = vm.confirmar();
                               if (reserva == null) return;
-                              final router = GoRouter.maybeOf(context);
-                              if (router != null) {
-                                // La rama de Espacios conserva el detalle, sin
-                                // el formulario que ya se ha confirmado.
-                                final detalle = DestinosApp.detalleEspacio(
-                                  vm.espacio.id,
-                                );
-                                router.go(detalle);
-                                await WidgetsBinding.instance.endOfFrame;
-                                router.go(
-                                  DestinosApp.detalleReserva(reserva.id),
-                                );
-                                return;
-                              }
-                              Navigator.of(context).pushAndRemoveUntil<void>(
-                                MaterialPageRoute<void>(
-                                  settings: RouteSettings(
-                                    name: '/reservas/${reserva.id}',
-                                  ),
-                                  builder: (_) => ConfirmacionReservaScreen(
-                                    reservaId: reserva.id,
-                                    fechaActual: vm.fechaActual,
-                                  ),
-                                ),
-                                (_) => false,
+                              final router = GoRouter.of(context);
+                              // Conserva el detalle en su rama y retira el formulario.
+                              router.go(
+                                DestinosApp.detalleEspacio(vm.espacio.id),
                               );
+                              await WidgetsBinding.instance.endOfFrame;
+                              router.go(DestinosApp.detalleReserva(reserva.id));
                             },
                       child: Text(
                         vm.confirmando ? 'Guardando…' : 'Confirmar reserva',
@@ -191,11 +159,11 @@ class RevisionReservaScreen extends StatelessWidget {
                       onPressed: vm.confirmando
                           ? null
                           : () {
-                              final router = GoRouter.maybeOf(context);
-                              if (router != null && router.canPop()) {
+                              final router = GoRouter.of(context);
+                              if (router.canPop()) {
                                 router.pop();
                               } else {
-                                Navigator.of(context).pop();
+                                router.go(DestinosApp.reservar(vm.espacio.id));
                               }
                             },
                       child: const Text('Volver a editar'),

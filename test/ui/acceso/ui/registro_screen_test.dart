@@ -161,7 +161,7 @@ void main() {
     'Alta normalizada retorna al login sin sesión y permite acceder con la nueva cuenta',
     (tester) async {
       await abrirRegistro(tester);
-      datosPrueba.sesion.destinoPendiente = '/reservas';
+      datosPrueba.sesion.solicitarDestino('/reservas');
       final iniciales = datosPrueba.usuariosRepository.todos.length;
       await rellenar(
         tester,
@@ -279,7 +279,7 @@ void main() {
         tester,
         MaterialApp(theme: AppTema.claro, home: const RegistroScreen()),
       );
-      datosPrueba.sesion.destinoPendiente = '/reservas';
+      datosPrueba.sesion.solicitarDestino('/reservas');
       await rellenar(tester);
       await pulsar(tester, 'Crear cuenta');
       expect(find.byType(LoginScreen), findsOneWidget);

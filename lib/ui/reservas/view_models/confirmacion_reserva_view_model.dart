@@ -7,7 +7,6 @@ import '../../../domain/models/reserva.dart';
 class ConfirmacionReservaViewModel extends ChangeNotifier {
   ConfirmacionReservaViewModel(this.repository, {required this.reservaId}) {
     repository.addListener(notifyListeners);
-    repository.usuarios.addListener(notifyListeners);
   }
   final ReservasRepository repository;
   final String reservaId;
@@ -16,7 +15,6 @@ class ConfirmacionReservaViewModel extends ChangeNotifier {
   @override
   void dispose() {
     repository.removeListener(notifyListeners);
-    repository.usuarios.removeListener(notifyListeners);
     super.dispose();
   }
 }

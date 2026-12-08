@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/disponibilidad_repository.dart';
+import '../../../data/repositories/espacios_repository.dart';
 import '../../../data/repositories/reservas_repository.dart';
 import '../../../domain/models/disponibilidad_dia.dart';
 import '../../../domain/models/espacio.dart';
@@ -14,6 +15,29 @@ import '../../../domain/validaciones/reglas_reserva.dart';
 
 /// Un único borrador compartido entre el formulario y su revisión.
 class NuevaReservaViewModel extends ChangeNotifier {
+  static NuevaReservaViewModel? crearPorId(
+    String espacioId,
+    Usuario usuario,
+    DisponibilidadRepository disponibilidad,
+    ReservasRepository reservas,
+    EspaciosRepository espacios, {
+    DateTime? fechaActual,
+    FranjaDisponibilidad? turnoInicial,
+    String horarioFavorito = 'Tarde',
+  }) {
+    final espacio = espacios.buscar(espacioId);
+    if (espacio == null) return null;
+    return NuevaReservaViewModel(
+      espacio,
+      usuario,
+      disponibilidad,
+      reservas,
+      fechaActual: fechaActual,
+      turnoInicial: turnoInicial,
+      horarioFavorito: horarioFavorito,
+    );
+  }
+
   NuevaReservaViewModel(
     this.espacio,
     this.usuario,
@@ -24,9 +48,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
     String horarioFavorito = 'Tarde',
   }) {
     referencia = fechaActual ?? reservas.ahora();
-    actividad = espacio.actividades.isEmpty ? '' : espacio.actividades.first;
-    asistentes = '${espacio.capacidad.clamp(1, 4)}';
-    fechaSeleccionada = _dia(referencia);
+    _actividad = espacio.actividades.isEmpty ? '' : espacio.actividades.first;
+    _asistentes = '${espacio.capacidad.clamp(1, 4)}';
+    _fechaSeleccionada = _dia(referencia);
     final libres = [
       for (final dia in semana)
         for (final franja in dia.franjas)
@@ -44,11 +68,11 @@ class NuevaReservaViewModel extends ChangeNotifier {
       _fin = sugerido.inicio.add(
         Duration(hours: sugerido.duracion.inHours.clamp(1, 23)),
       );
-      fechaSeleccionada = _dia(sugerido.inicio);
+      _fechaSeleccionada = _dia(sugerido.inicio);
     }
-    _actividadInicial = actividad;
-    _asistentesIniciales = asistentes;
-    _fechaInicial = fechaSeleccionada;
+    _actividadInicial = _actividad;
+    _asistentesIniciales = _asistentes;
+    _fechaInicial = _fechaSeleccionada;
     _inicioInicial = _inicio;
     _finInicial = _fin;
     _estadoInicial = _estado;
@@ -61,9 +85,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
   final ReservasRepository reservas;
   final DateTime? fechaActual;
   late final DateTime referencia;
-  late DateTime fechaSeleccionada;
-  late String actividad;
-  late String asistentes;
+  late DateTime _fechaSeleccionada;
+  late String _actividad;
+  late String _asistentes;
   DateTime? _inicio;
   DateTime? _fin;
   final List<ServicioExtra> _extras = [];
@@ -73,12 +97,20 @@ class NuevaReservaViewModel extends ChangeNotifier {
   late final DateTime _fechaInicial;
   late final DateTime? _inicioInicial;
   late final DateTime? _finInicial;
-  Map<String, String> errores = {};
-  String? error;
-  Reserva? confirmada;
+  Map<String, String> _errores = {};
+  String? _error;
+  Reserva? _confirmada;
   PresupuestoReserva? _precioRevisado;
-  bool confirmando = false;
+  bool _confirmando = false;
   bool _haValidado = false;
+
+  DateTime get fechaSeleccionada => _fechaSeleccionada;
+  String get actividad => _actividad;
+  String get asistentes => _asistentes;
+  Map<String, String> get errores => Map.unmodifiable(_errores);
+  String? get error => _error;
+  Reserva? get confirmada => _confirmada;
+  bool get confirmando => _confirmando;
 
   static DateTime _dia(DateTime fecha) =>
       DateTime(fecha.year, fecha.month, fecha.day);
@@ -87,26 +119,30 @@ class NuevaReservaViewModel extends ChangeNotifier {
   DateTime? get fin => _fin;
   int? get horaInicio => _inicio?.hour;
   int? get horaFin => _fin?.hour;
-  int get numeroAsistentes => int.tryParse(asistentes.trim()) ?? 0;
+  int get numeroAsistentes => int.tryParse(_asistentes.trim()) ?? 0;
   String get horario =>
       _inicio == null || _inicio!.hour >= 12 && _inicio!.hour < 18
       ? 'Tarde'
       : (_inicio!.hour < 12 ? 'Mañana' : 'Noche');
-  bool get sesionValida => reservas.usuarios.actual?.id == usuario.id;
-  bool get tieneCambios => confirmada == null && _estado != _estadoInicial;
+  bool get sesionValida => reservas.usuarioActual?.id == usuario.id;
+  bool get tieneCambios => _confirmada == null && _estado != _estadoInicial;
   String get _estado =>
-      '$actividad|$asistentes|$fechaSeleccionada|$_inicio|$_fin|${_extras.map((e) => e.nombre).toList()..sort()}';
-  List<DisponibilidadDia> get semana =>
-      disponibilidad.disponibilidadSemana(espacio.id, referencia: referencia);
-  List<FranjaDisponibilidad> get turnos => disponibilidad
-      .disponibilidadSemana(espacio.id, referencia: fechaSeleccionada)
-      .first
-      .franjas;
+      '$_actividad|$_asistentes|$_fechaSeleccionada|$_inicio|$_fin|${_extras.map((e) => e.nombre).toList()..sort()}';
+  List<DisponibilidadDia> get semana => List.unmodifiable(
+    disponibilidad.disponibilidadSemana(espacio.id, referencia: referencia),
+  );
+  List<FranjaDisponibilidad> get turnos => List.unmodifiable(
+    disponibilidad
+        .disponibilidadSemana(espacio.id, referencia: _fechaSeleccionada)
+        .first
+        .franjas,
+  );
   FranjaDisponibilidad? get turno => _inicio == null || _fin == null
       ? null
       : FranjaDisponibilidad(inicio: _inicio!, fin: _fin!, libre: true);
-  List<ServicioExtra> get extrasDisponibles =>
-      espacio.servicios.where((s) => s.precioCentimos != null).toList();
+  List<ServicioExtra> get extrasDisponibles => List.unmodifiable(
+    espacio.servicios.where((s) => s.precioCentimos != null),
+  );
   List<ServicioExtra> get extrasSeleccionados => List.unmodifiable(_extras);
   bool extraSeleccionado(ServicioExtra extra) =>
       _extras.any((e) => e.nombre == extra.nombre);
@@ -118,10 +154,10 @@ class NuevaReservaViewModel extends ChangeNotifier {
     }
     final resultado = ReglasReserva.validar(
       espacio: vigente,
-      actividad: actividad,
+      actividad: _actividad,
       inicio: inicio,
       fin: fin,
-      asistentes: asistentes,
+      asistentes: _asistentes,
       extras: extrasSeleccionados,
       ahora: ahora,
     );
@@ -148,16 +184,16 @@ class NuevaReservaViewModel extends ChangeNotifier {
 
   bool validar() {
     _haValidado = true;
-    errores = _validaciones();
-    error = null;
+    _errores = _validaciones();
+    _error = null;
     notifyListeners();
-    return errores.isEmpty;
+    return _errores.isEmpty;
   }
 
   bool continuar() {
     if (!validar()) return false;
     if (!sesionValida) {
-      error = 'Inicia sesión de nuevo antes de continuar con la reserva.';
+      _error = 'Inicia sesión de nuevo antes de continuar con la reserva.';
       notifyListeners();
       return false;
     }
@@ -166,9 +202,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
   }
 
   void _cambiar() {
-    error = null;
+    _error = null;
     _precioRevisado = null;
-    if (_haValidado) errores = _validaciones();
+    if (_haValidado) _errores = _validaciones();
     notifyListeners();
   }
 
@@ -177,7 +213,7 @@ class NuevaReservaViewModel extends ChangeNotifier {
       : (franja.inicio.hour < 18 ? 'Tarde' : 'Noche');
 
   void seleccionarDia(DateTime fecha) {
-    fechaSeleccionada = _dia(fecha);
+    _fechaSeleccionada = _dia(fecha);
     if (_inicio != null) {
       _inicio = DateTime(fecha.year, fecha.month, fecha.day, _inicio!.hour);
     }
@@ -191,9 +227,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
     _inicio = hora == null
         ? null
         : DateTime(
-            fechaSeleccionada.year,
-            fechaSeleccionada.month,
-            fechaSeleccionada.day,
+            _fechaSeleccionada.year,
+            _fechaSeleccionada.month,
+            _fechaSeleccionada.day,
             hora,
           );
     _cambiar();
@@ -203,9 +239,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
     _fin = hora == null
         ? null
         : DateTime(
-            fechaSeleccionada.year,
-            fechaSeleccionada.month,
-            fechaSeleccionada.day,
+            _fechaSeleccionada.year,
+            _fechaSeleccionada.month,
+            _fechaSeleccionada.day,
             hora,
           );
     _cambiar();
@@ -214,12 +250,12 @@ class NuevaReservaViewModel extends ChangeNotifier {
   void seleccionarTurno(FranjaDisponibilidad? franja) {
     _inicio = franja?.inicio;
     _fin = franja?.fin;
-    if (franja != null) fechaSeleccionada = _dia(franja.inicio);
+    if (franja != null) _fechaSeleccionada = _dia(franja.inicio);
     _cambiar();
   }
 
   void seleccionarActividad(String valor) {
-    actividad = valor;
+    _actividad = valor;
     _cambiar();
   }
 
@@ -230,7 +266,7 @@ class NuevaReservaViewModel extends ChangeNotifier {
 
   void cambiarAsistentes(int cantidad) => cambiarAsistentesTexto('$cantidad');
   void cambiarAsistentesTexto(String valor) {
-    asistentes = valor;
+    _asistentes = valor;
     _cambiar();
   }
 
@@ -241,23 +277,23 @@ class NuevaReservaViewModel extends ChangeNotifier {
   }
 
   void limpiar() {
-    actividad = _actividadInicial;
-    asistentes = _asistentesIniciales;
-    fechaSeleccionada = _fechaInicial;
+    _actividad = _actividadInicial;
+    _asistentes = _asistentesIniciales;
+    _fechaSeleccionada = _fechaInicial;
     _inicio = _inicioInicial;
     _fin = _finInicial;
     _extras.clear();
-    errores = {};
-    error = null;
+    _errores = {};
+    _error = null;
     _haValidado = false;
     _precioRevisado = null;
     notifyListeners();
   }
 
   Reserva? confirmar() {
-    if (confirmada != null || confirmando) return null;
+    if (_confirmada != null || _confirmando) return null;
     if (!sesionValida) {
-      error = 'La sesión ha cambiado. Vuelve al formulario e inicia sesión de nuevo.';
+      _error = 'La sesión ha cambiado. Vuelve al formulario e inicia sesión de nuevo.';
       notifyListeners();
       return null;
     }
@@ -272,18 +308,18 @@ class NuevaReservaViewModel extends ChangeNotifier {
             precioPrevio.subtotalExtrasCentimos !=
                 precio.subtotalExtrasCentimos ||
             precioPrevio.totalCentimos != precio.totalCentimos)) {
-      error = 'El precio ha cambiado. Revisa el desglose antes de confirmar.';
+      _error = 'El precio ha cambiado. Revisa el desglose antes de confirmar.';
       _precioRevisado = precio;
       notifyListeners();
       return null;
     }
-    confirmando = true;
+    _confirmando = true;
     notifyListeners();
     try {
       final resultado = reservas.crear(
         espacio: espacio,
         usuario: usuario,
-        actividad: actividad,
+        actividad: _actividad,
         inicio: inicio!,
         fin: fin!,
         asistentes: [
@@ -294,17 +330,17 @@ class NuevaReservaViewModel extends ChangeNotifier {
         fechaActual: fechaActual,
       );
       if (resultado == null) {
-        error = 'No se ha podido guardar la reserva. Revisa la sesión y el horario e inténtalo de nuevo.';
+        _error = 'No se ha podido guardar la reserva. Revisa la sesión y el horario e inténtalo de nuevo.';
       } else {
-        confirmada = resultado;
-        error = null;
+        _confirmada = resultado;
+        _error = null;
       }
       return resultado;
     } catch (_) {
-      error = 'No se ha podido guardar la reserva. Tus datos se conservan; puedes volver a intentarlo.';
+      _error = 'No se ha podido guardar la reserva. Tus datos se conservan; puedes volver a intentarlo.';
       return null;
     } finally {
-      confirmando = false;
+      _confirmando = false;
       notifyListeners();
     }
   }

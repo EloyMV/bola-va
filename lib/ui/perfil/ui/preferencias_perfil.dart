@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/aplicacion_scope.dart';
 import '../../core/theme/app_espaciado.dart';
 import '../../core/theme/app_preferencias.dart';
 import '../../core/ui/seccion_contenido.dart';
@@ -9,6 +10,7 @@ class PreferenciasPerfil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final preferencias = AplicacionScope.of(context).sesion.preferencias;
     return SeccionContenido(
       titulo: 'Preferencias',
       icono: Icons.tune_outlined,
@@ -16,7 +18,7 @@ class PreferenciasPerfil extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ValueListenableBuilder<ThemeMode>(
-            valueListenable: AppPreferencias.tema,
+            valueListenable: preferencias.tema,
             builder: (context, tema, child) =>
                 DropdownButtonFormField<ThemeMode>(
                   key: ValueKey(tema),
@@ -42,14 +44,14 @@ class PreferenciasPerfil extends StatelessWidget {
                   ],
                   onChanged: (valor) {
                     if (valor != null) {
-                      AppPreferencias.tema.value = valor;
+                      preferencias.cambiarTema(valor);
                     }
                   },
                 ),
           ),
           const SizedBox(height: AppEspaciado.md),
           ValueListenableBuilder<bool>(
-            valueListenable: AppPreferencias.avisosReservas,
+            valueListenable: preferencias.avisosReservas,
             builder: (context, avisos, child) => CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Avisos de reservas'),
@@ -59,13 +61,13 @@ class PreferenciasPerfil extends StatelessWidget {
               controlAffinity: ListTileControlAffinity.leading,
               value: avisos,
               onChanged: (valor) {
-                AppPreferencias.avisosReservas.value = valor ?? false;
+                preferencias.cambiarAvisosReservas(valor ?? false);
               },
             ),
           ),
           const SizedBox(height: AppEspaciado.md),
           ValueListenableBuilder<String>(
-            valueListenable: AppPreferencias.horarioFavorito,
+            valueListenable: preferencias.horarioFavorito,
             builder: (context, horario, child) =>
                 DropdownButtonFormField<String>(
                   key: ValueKey(horario),
@@ -81,7 +83,7 @@ class PreferenciasPerfil extends StatelessWidget {
                   ],
                   onChanged: (valor) {
                     if (valor != null) {
-                      AppPreferencias.horarioFavorito.value = valor;
+                      preferencias.cambiarHorarioFavorito(valor);
                     }
                   },
                 ),

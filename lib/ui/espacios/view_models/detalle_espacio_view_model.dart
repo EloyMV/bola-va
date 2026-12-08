@@ -5,17 +5,21 @@ import '../../../domain/models/franja_disponibilidad.dart';
 import '../../../domain/models/disponibilidad_dia.dart';
 import '../../../data/repositories/reservas_repository.dart';
 import '../../../data/repositories/disponibilidad_repository.dart';
+import '../../../data/repositories/espacios_repository.dart';
 
 class DetalleEspacioViewModel extends ChangeNotifier {
   DetalleEspacioViewModel(
-    this.espacio,
+    this.espacioId,
+    this.catalogo,
     this.disponibilidad,
     this.reservas, {
     DateTime? fechaActual,
     FranjaDisponibilidad? turnoInicial,
   }) {
     referencia = fechaActual ?? reservas.ahora();
-    fechaSeleccionada = semana.first.fecha;
+    _fechaSeleccionada = semana.isEmpty
+        ? DateTime(referencia.year, referencia.month, referencia.day)
+        : semana.first.fecha;
     if (turnoInicial != null &&
         semana.any(
           (d) =>
@@ -26,35 +30,54 @@ class DetalleEspacioViewModel extends ChangeNotifier {
                 turnoInicial.inicio.day,
               ),
         )) {
-      fechaSeleccionada = DateTime(
+      _fechaSeleccionada = DateTime(
         turnoInicial.inicio.year,
         turnoInicial.inicio.month,
         turnoInicial.inicio.day,
       );
-      indiceTurno = turnos.indexWhere((f) => f.inicio == turnoInicial.inicio);
-      if (indiceTurno < 0) indiceTurno = 0;
+      final indice = turnos.indexWhere((f) => f.inicio == turnoInicial.inicio);
+      if (indice >= 0) _indiceTurno = indice;
     }
     reservas.addListener(notifyListeners);
   }
-  final Espacio espacio;
+  final String espacioId;
+  final EspaciosRepository catalogo;
+  Espacio? get espacio => catalogo.buscar(espacioId);
   final DisponibilidadRepository disponibilidad;
   final ReservasRepository reservas;
   late final DateTime referencia;
-  late DateTime fechaSeleccionada;
-  int indiceTurno = 0;
-  List<DisponibilidadDia> get semana =>
-      disponibilidad.disponibilidadSemana(espacio.id, referencia: referencia);
-  List<FranjaDisponibilidad> get turnos =>
-      semana.firstWhere((d) => d.fecha == fechaSeleccionada).franjas;
+  late DateTime _fechaSeleccionada;
+  int _indiceTurno = 0;
+  DateTime get fechaSeleccionada => _fechaSeleccionada;
+  int get indiceTurno => _indiceTurno;
+  List<DisponibilidadDia> get semana => espacio == null
+      ? const []
+      : List.unmodifiable(
+          disponibilidad
+              .disponibilidadSemana(espacioId, referencia: referencia)
+              .map(
+                (dia) => DisponibilidadDia(
+                  fecha: dia.fecha,
+                  franjas: List.unmodifiable(dia.franjas),
+                ),
+              ),
+        );
+  List<FranjaDisponibilidad> get turnos => List.unmodifiable(
+    semana.where((d) => d.fecha == fechaSeleccionada).expand((d) => d.franjas),
+  );
   FranjaDisponibilidad get turno => turnos[indiceTurno];
   void seleccionarDia(DateTime fecha) {
-    fechaSeleccionada = fecha;
-    indiceTurno = 0;
+    if (fecha == fechaSeleccionada || !semana.any((d) => d.fecha == fecha)) {
+      return;
+    }
+    _fechaSeleccionada = fecha;
+    _indiceTurno = 0;
     notifyListeners();
   }
 
   void seleccionarTurno(int indice) {
-    indiceTurno = indice;
+    if (indice < 0 || indice >= turnos.length || indice == indiceTurno) return;
+    _indiceTurno = indice;
     notifyListeners();
   }
 

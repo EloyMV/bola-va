@@ -7,11 +7,13 @@ import 'package:proyecto/domain/models/espacio.dart';
 import 'package:proyecto/domain/models/reserva.dart';
 import 'package:proyecto/domain/models/servicio_extra.dart';
 import 'package:proyecto/domain/models/usuario.dart';
+import 'package:proyecto/ui/core/sesion_view_model.dart';
 
 void main() {
   late DatosSimuladosService servicio;
   late EspaciosRepository espacios;
   late UsuariosRepository usuarios;
+  late SesionViewModel sesion;
   late ReservasRepository reservas;
   late Espacio central;
   final inicio = DateTime(2026, 11, 13, 14);
@@ -21,12 +23,20 @@ void main() {
     servicio = DatosSimuladosService(reloj: () => DateTime(2026, 11, 13, 8));
     espacios = EspaciosRepository(servicio);
     usuarios = UsuariosRepository(servicio);
-    reservas = ReservasRepository(servicio, espacios, usuarios);
-    usuarios.iniciarSesion(usuarios.inicial);
+    sesion = SesionViewModel(usuarios);
+    reservas = ReservasRepository(
+      servicio,
+      espacios,
+      usuarios,
+      usuarioActual: () => sesion.usuario,
+      cambiosSesion: sesion,
+    );
+    sesion.iniciar(usuarios.inicial);
     central = espacios.buscar('central')!;
   });
   tearDown(() {
     reservas.dispose();
+    sesion.dispose();
     usuarios.dispose();
     servicio.dispose();
   });
@@ -57,7 +67,7 @@ void main() {
       expect(reserva.usuario.id, usuarios.inicial.id);
       expect(reserva.actividad, 'Pádel');
     }
-    usuarios.cerrarSesion();
+    sesion.cerrar();
     expect(reservas.todas, hasLength(2));
     expect(reservas.delUsuarioActual, isEmpty);
     expect(reservas.proximas(), isEmpty);
@@ -128,7 +138,7 @@ void main() {
         ],
       )!;
       expect(reserva.actividad, 'Clases');
-      expect(reserva.usuario.id, usuarios.actual!.id);
+      expect(reserva.usuario.id, sesion.usuario!.id);
       expect(reserva.tarifaHoraCentimos, 2400);
       expect(reserva.subtotalAlquilerCentimos, 7200);
       expect(reserva.subtotalExtrasCentimos, 700);
@@ -201,7 +211,7 @@ void main() {
         (usuario) => usuario.id != alex.id,
       );
       final deAlex = crear()!;
-      usuarios.iniciarSesion(marta);
+      sesion.iniciar(marta);
       expect(reservas.delUsuarioActual, isEmpty);
       expect(reservas.proximas(), isEmpty);
       expect(reservas.buscarPropia(deAlex.id), isNull);
@@ -217,12 +227,12 @@ void main() {
       )!;
       expect(reservas.delUsuarioActual.single.id, deMarta.id);
       expect(reservas.proximas().single.usuario.id, marta.id);
-      usuarios.iniciarSesion(alex);
+      sesion.iniciar(alex);
       expect(reservas.buscarPropia(deMarta.id), isNull);
       reservas.cancelar(deMarta.id);
       expect(reservas.todas.last.estado, EstadoReserva.confirmada);
       expect(reservas.todas.last.usuario.id, marta.id);
-      usuarios.cerrarSesion();
+      sesion.cerrar();
       expect(reservas.buscarPropia(deAlex.id), isNull);
       expect(crear(usuario: alex), isNull);
       reservas.cancelar(deAlex.id);
@@ -238,24 +248,28 @@ void main() {
     () {
       var avisos = 0;
       reservas.addListener(() => avisos++);
-      usuarios.cerrarSesion();
+      sesion.cerrar();
       expect(avisos, greaterThan(0));
       final otraFuente = DatosSimuladosService(reloj: servicio.reloj);
       final otrosUsuarios = UsuariosRepository(otraFuente);
+      final otraSesion = SesionViewModel(otrosUsuarios);
       final otrasReservas = ReservasRepository(
         otraFuente,
         EspaciosRepository(otraFuente),
         otrosUsuarios,
+        usuarioActual: () => otraSesion.usuario,
+        cambiosSesion: otraSesion,
       );
       addTearDown(() {
         otrasReservas.dispose();
+        otraSesion.dispose();
         otrosUsuarios.dispose();
         otraFuente.dispose();
       });
-      usuarios.iniciarSesion(usuarios.inicial);
+      sesion.iniciar(usuarios.inicial);
       reservas.cancelar('panoramica');
       expect(otrasReservas.todas.first.estado, EstadoReserva.confirmada);
-      expect(otrosUsuarios.actual, isNull);
+      expect(otraSesion.usuario, isNull);
     },
   );
 }

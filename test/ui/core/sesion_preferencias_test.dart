@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto/ui/core/app_dependencias.dart';
-import 'package:proyecto/ui/core/theme/app_preferencias.dart';
 import 'package:proyecto/ui/core/theme/preferencias_usuario.dart';
 
-void comprobarAjustes(PreferenciasUsuario esperados) {
-  final actuales = AppPreferencias.actuales;
+void comprobarAjustes(AppDependencias app, PreferenciasUsuario esperados) {
+  final actuales = app.sesion.preferencias.actuales;
   expect(actuales.tema, esperados.tema);
   expect(actuales.avisosReservas, esperados.avisosReservas);
   expect(actuales.horarioFavorito, esperados.horarioFavorito);
@@ -30,38 +29,40 @@ void main() {
   });
   tearDown(() {
     app.dispose();
-    AppPreferencias.aplicar(const PreferenciasUsuario());
   });
 
   test(
-    'Los cambios directos del repositorio también intercambian los ajustes',
+    'Cambiar de sesión intercambia únicamente los ajustes de cada usuario',
     () {
       final usuarios = app.usuariosRepository;
       final alex = usuarios.buscarPorId('alex')!;
       final marta = usuarios.buscarPorId('marta')!;
-      usuarios.iniciarSesion(alex);
-      AppPreferencias.aplicar(ajustesAlex);
+      app.sesion.iniciar(alex);
+      app.sesion.preferencias.aplicar(ajustesAlex);
 
       // Repetir el usuario activo no debe reemplazar sus cambios por un valor viejo.
-      usuarios.iniciarSesion(alex);
-      comprobarAjustes(ajustesAlex);
-      usuarios.iniciarSesion(marta);
-      comprobarAjustes(const PreferenciasUsuario());
-      AppPreferencias.horarioFavorito.value = 'Mañana';
-      usuarios.cerrarSesion();
-      comprobarAjustes(const PreferenciasUsuario());
+      app.sesion.iniciar(alex);
+      comprobarAjustes(app, ajustesAlex);
+      app.sesion.iniciar(marta);
+      comprobarAjustes(app, const PreferenciasUsuario());
+      app.sesion.preferencias.cambiarHorarioFavorito('Mañana');
+      app.sesion.cerrar();
+      comprobarAjustes(app, const PreferenciasUsuario());
 
-      usuarios.iniciarSesion(alex);
-      comprobarAjustes(ajustesAlex);
-      usuarios.iniciarSesion(marta);
-      comprobarAjustes(const PreferenciasUsuario(horarioFavorito: 'Mañana'));
+      app.sesion.iniciar(alex);
+      comprobarAjustes(app, ajustesAlex);
+      app.sesion.iniciar(marta);
+      comprobarAjustes(
+        app,
+        const PreferenciasUsuario(horarioFavorito: 'Mañana'),
+      );
     },
   );
 
   test('Registrar otra cuenta no reinicia los ajustes del usuario activo', () {
     final usuarios = app.usuariosRepository;
     app.sesion.iniciar(usuarios.inicial);
-    AppPreferencias.aplicar(ajustesAlex);
+    app.sesion.preferencias.aplicar(ajustesAlex);
     final nuevoUsuario = usuarios.registrar(
       nombre: 'Eva Pons',
       nombreUsuario: 'eva.pons',
@@ -70,11 +71,11 @@ void main() {
     )!;
 
     expect(app.sesion.usuario!.id, 'alex');
-    comprobarAjustes(ajustesAlex);
+    comprobarAjustes(app, ajustesAlex);
     app.sesion.iniciar(nuevoUsuario);
-    comprobarAjustes(const PreferenciasUsuario());
+    comprobarAjustes(app, const PreferenciasUsuario());
     app.sesion.iniciar(usuarios.inicial);
-    comprobarAjustes(ajustesAlex);
+    comprobarAjustes(app, ajustesAlex);
   });
 
   test('Una cuenta nueva no hereda ajustes de un identificador eliminado', () {
@@ -86,9 +87,9 @@ void main() {
       contrasena: 'partida123',
     )!;
     app.sesion.iniciar(anterior);
-    AppPreferencias.aplicar(ajustesAlex);
+    app.sesion.preferencias.aplicar(ajustesAlex);
     app.sesion.cerrar();
-    comprobarAjustes(const PreferenciasUsuario());
+    comprobarAjustes(app, const PreferenciasUsuario());
 
     app.servicio.restablecer();
     expect(usuarios.buscarPorId(anterior.id), isNull);
@@ -100,6 +101,6 @@ void main() {
     )!;
     expect(nueva.id, anterior.id);
     app.sesion.iniciar(nueva);
-    comprobarAjustes(const PreferenciasUsuario());
+    comprobarAjustes(app, const PreferenciasUsuario());
   });
 }

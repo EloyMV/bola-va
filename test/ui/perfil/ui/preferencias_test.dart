@@ -9,8 +9,7 @@ import 'package:proyecto/main.dart';
 import 'package:proyecto/ui/acceso/ui/login_screen.dart';
 
 import 'package:proyecto/ui/core/theme/app_colores.dart';
-
-import 'package:proyecto/ui/core/theme/app_preferencias.dart';
+import 'package:proyecto/ui/core/theme/app_tema.dart';
 
 import 'package:proyecto/ui/core/ui/reserva_tarjeta.dart';
 
@@ -23,17 +22,17 @@ import 'package:proyecto/ui/reservas/ui/revision_reserva_screen.dart';
 import 'package:proyecto/ui/reservas/ui/mis_reservas_screen.dart';
 
 void restaurarPreferencias() {
-  AppPreferencias.tema.value = ThemeMode.light;
+  datosPrueba.sesion.preferencias.cambiarTema(ThemeMode.light);
 
-  AppPreferencias.avisosReservas.value = false;
+  datosPrueba.sesion.preferencias.cambiarAvisosReservas(false);
 
-  AppPreferencias.horarioFavorito.value = 'Tarde';
+  datosPrueba.sesion.preferencias.cambiarHorarioFavorito('Tarde');
 
-  AppPreferencias.escalaTexto.value = 1;
+  datosPrueba.sesion.preferencias.cambiarEscalaTexto(1);
 
-  AppPreferencias.apoyoDaltonismo.value = false;
+  datosPrueba.sesion.preferencias.cambiarApoyoDaltonismo(false);
 
-  AppPreferencias.reducirEfectos.value = false;
+  datosPrueba.sesion.preferencias.cambiarReducirEfectos(false);
 }
 
 Future<void> pulsar(WidgetTester tester, String texto) async {
@@ -79,9 +78,10 @@ Future<void> prepararReserva(WidgetTester tester) async {
     final indices = dia.franjas.asMap().entries.where(
       (e) =>
           e.value.libre &&
-          (AppPreferencias.horarioFavorito.value == 'Noche'
+          (datosPrueba.sesion.preferencias.horarioFavorito.value == 'Noche'
               ? e.value.inicio.hour >= 18
-              : (AppPreferencias.horarioFavorito.value == 'Mañana'
+              : (datosPrueba.sesion.preferencias.horarioFavorito.value ==
+                        'Mañana'
                     ? e.value.inicio.hour < 12
                     : e.value.inicio.hour >= 12 && e.value.inicio.hour < 18)),
     );
@@ -150,17 +150,17 @@ void comprobarPreferencias({
   bool daltonismo = false,
   bool reducirEfectos = false,
 }) {
-  expect(AppPreferencias.tema.value, tema);
-  expect(AppPreferencias.avisosReservas.value, avisos);
-  expect(AppPreferencias.horarioFavorito.value, horario);
-  expect(AppPreferencias.escalaTexto.value, escala);
-  expect(AppPreferencias.apoyoDaltonismo.value, daltonismo);
-  expect(AppPreferencias.reducirEfectos.value, reducirEfectos);
+  expect(datosPrueba.sesion.preferencias.tema.value, tema);
+  expect(datosPrueba.sesion.preferencias.avisosReservas.value, avisos);
+  expect(datosPrueba.sesion.preferencias.horarioFavorito.value, horario);
+  expect(datosPrueba.sesion.preferencias.escalaTexto.value, escala);
+  expect(datosPrueba.sesion.preferencias.apoyoDaltonismo.value, daltonismo);
+  expect(datosPrueba.sesion.preferencias.reducirEfectos.value, reducirEfectos);
 }
 
 void comprobarAccesoLimpio(WidgetTester tester) {
   expect(find.byType(LoginScreen), findsOneWidget);
-  expect(datosPrueba.usuariosRepository.actual, isNull);
+  expect(datosPrueba.sesion.usuario, isNull);
   expect(
     tester
         .widgetList<TextFormField>(find.byType(TextFormField))
@@ -234,13 +234,13 @@ void main() {
       comprobarAlex();
       await pulsar(tester, 'Cerrar sesión');
       await pulsar(tester, 'Cancelar');
-      expect(datosPrueba.usuariosRepository.actual!.id, 'alex');
+      expect(datosPrueba.sesion.usuario!.id, 'alex');
       comprobarAlex();
       await cerrarSesion(tester);
       comprobarAccesoLimpio(tester);
 
       await iniciarSesionEnPerfil(tester, 'marta.soler@bolava.es');
-      expect(datosPrueba.usuariosRepository.actual!.id, 'marta');
+      expect(datosPrueba.sesion.usuario!.id, 'marta');
       comprobarPreferencias();
       await elegir<ThemeMode>(tester, 'Sistema');
       await elegir<String>(tester, 'Mañana');
@@ -311,20 +311,20 @@ void main() {
     await pulsar(tester, 'Perfil');
 
     await elegir<String>(tester, 'Noche');
-    AppPreferencias.avisosReservas.value = true;
+    datosPrueba.sesion.preferencias.cambiarAvisosReservas(true);
     await pulsar(tester, 'Cerrar sesión');
     expect(find.byType(AlertDialog), findsOneWidget);
     await pulsar(tester, 'Cancelar');
     expect(find.byType(PerfilScreen), findsOneWidget);
-    expect(datosPrueba.usuariosRepository.actual, isNotNull);
-    expect(AppPreferencias.horarioFavorito.value, 'Noche');
-    expect(AppPreferencias.avisosReservas.value, isTrue);
+    expect(datosPrueba.sesion.usuario, isNotNull);
+    expect(datosPrueba.sesion.preferencias.horarioFavorito.value, 'Noche');
+    expect(datosPrueba.sesion.preferencias.avisosReservas.value, isTrue);
     await cerrarSesion(tester);
 
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(datosPrueba.usuariosRepository.actual, isNull);
-    expect(AppPreferencias.horarioFavorito.value, 'Tarde');
-    expect(AppPreferencias.avisosReservas.value, isFalse);
+    expect(datosPrueba.sesion.usuario, isNull);
+    expect(datosPrueba.sesion.preferencias.horarioFavorito.value, 'Tarde');
+    expect(datosPrueba.sesion.preferencias.avisosReservas.value, isFalse);
 
     expect(
       Theme.of(tester.element(find.byType(TextFormField).first)).brightness,
@@ -402,7 +402,7 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(AppPreferencias.escalaTexto.value, 1.4);
+    expect(datosPrueba.sesion.preferencias.escalaTexto.value, 1.4);
 
     expect(
       MediaQuery.textScalerOf(tester.element(find.byType(PerfilScreen)))
@@ -423,7 +423,7 @@ void main() {
       tester,
 
       MaterialApp(
-        theme: ThemeData.light(),
+        theme: AppTema.claro,
 
         home: const ReservaTarjeta(
           nombreEspacio: 'Pista Central',
@@ -439,13 +439,13 @@ void main() {
 
     expect(chipAntes.labelStyle?.color, AppColores.exito);
 
-    AppPreferencias.apoyoDaltonismo.value = true;
+    datosPrueba.sesion.preferencias.cambiarApoyoDaltonismo(true);
 
     await pumpApp(
       tester,
 
       MaterialApp(
-        theme: ThemeData.light(),
+        theme: AppTema.claroAccesible,
 
         home: const ReservaTarjeta(
           nombreEspacio: 'Pista Central',
@@ -457,6 +457,7 @@ void main() {
       ),
     );
 
+    await tester.pumpAndSettle();
     final chipDespues = tester.widget<Chip>(find.byType(Chip));
 
     expect(chipDespues.labelStyle?.color, AppColores.disponibleDaltonismo);
@@ -486,7 +487,7 @@ void main() {
 
       final sugerencia = datosPrueba.crearNuevaReservaPorId(
         'central',
-        horarioFavorito: AppPreferencias.horarioFavorito.value,
+        horarioFavorito: datosPrueba.sesion.preferencias.horarioFavorito.value,
       )!;
       expect(sugerencia.horario, 'Noche');
       sugerencia.dispose();
@@ -569,7 +570,7 @@ void main() {
       expect(find.byType(MisReservasScreen), findsOneWidget);
       await pulsar(tester, 'Perfil');
       comprobarHorario('Noche');
-      expect(AppPreferencias.avisosReservas.value, isFalse);
+      expect(datosPrueba.sesion.preferencias.avisosReservas.value, isFalse);
 
       expect(tester.takeException(), isNull);
     },

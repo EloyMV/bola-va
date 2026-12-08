@@ -8,65 +8,82 @@ import 'theme/preferencias_usuario.dart';
 
 /// Comparte la sesión de esta ejecución y el destino solicitado antes de entrar.
 class SesionViewModel extends ChangeNotifier {
-  SesionViewModel(this.usuarios) {
-    _usuarioId = usuario?.id;
-    AppPreferencias.aplicar(const PreferenciasUsuario());
-    usuarios.addListener(_actualizarUsuario);
+  SesionViewModel(this._usuarios) {
+    _usuarios.addListener(_actualizarUsuario);
   }
 
-  final UsuariosRepository usuarios;
+  final UsuariosRepository _usuarios;
+  final AppPreferencias preferencias = AppPreferencias();
   final Map<String, PreferenciasUsuario> _preferenciasPorUsuario = {};
   String? _usuarioId;
   bool _bloquearRetornoTrasCierre = false;
-  Usuario? get usuario => usuarios.actual;
+  Usuario? get usuario =>
+      _usuarioId == null ? null : _usuarios.buscarPorId(_usuarioId!);
   bool get iniciada => usuario != null;
   bool get bloquearRetornoTrasCierre => _bloquearRetornoTrasCierre;
-  String? destinoPendiente;
-  FranjaDisponibilidad? turnoPendiente;
+  String? _destinoPendiente;
+  FranjaDisponibilidad? _turnoPendiente;
+  String? get destinoPendiente => _destinoPendiente;
+  FranjaDisponibilidad? get turnoPendiente => _turnoPendiente;
 
-  void iniciar(Usuario usuario) => usuarios.iniciarSesion(usuario);
+  bool iniciar(Usuario candidato) {
+    final registrado = _usuarios.buscarPorId(candidato.id);
+    if (registrado == null ||
+        registrado.nombre != candidato.nombre ||
+        registrado.correo != candidato.correo ||
+        registrado.nombreUsuario != candidato.nombreUsuario) {
+      return false;
+    }
+    if (_usuarioId != registrado.id) {
+      _guardarPreferencias();
+      _usuarioId = registrado.id;
+      preferencias.aplicar(
+        _preferenciasPorUsuario[registrado.id] ?? const PreferenciasUsuario(),
+      );
+      _bloquearRetornoTrasCierre = false;
+      notifyListeners();
+    }
+    return true;
+  }
 
   void solicitarDestino(String destino, {FranjaDisponibilidad? turno}) {
     _bloquearRetornoTrasCierre = false;
-    destinoPendiente = destino;
-    turnoPendiente = turno;
+    _destinoPendiente = destino;
+    _turnoPendiente = turno;
   }
 
   void limpiarDestino() {
-    destinoPendiente = null;
-    turnoPendiente = null;
+    _destinoPendiente = null;
+    _turnoPendiente = null;
   }
 
   void cerrar() {
+    _guardarPreferencias();
+    _usuarioId = null;
     _bloquearRetornoTrasCierre = true;
     limpiarDestino();
-    usuarios.cerrarSesion();
+    preferencias.aplicar(const PreferenciasUsuario());
+    notifyListeners();
+  }
+
+  void _guardarPreferencias() {
+    final id = _usuarioId;
+    if (id != null && _usuarios.buscarPorId(id) != null) {
+      _preferenciasPorUsuario[id] = preferencias.actuales;
+    }
   }
 
   void _actualizarUsuario() {
-    // Un alta o una reserva puede avisar al repositorio sin cambiar la sesión.
-    // En ese caso conservamos los ajustes que se están usando.
     _preferenciasPorUsuario.removeWhere(
-      (id, preferencias) => usuarios.buscarPorId(id) == null,
+      (id, preferencias) => _usuarios.buscarPorId(id) == null,
     );
-    final nuevoId = usuario?.id;
-    if (nuevoId != _usuarioId) {
-      _bloquearRetornoTrasCierre = nuevoId == null;
-      final anteriorId = _usuarioId;
-      if (anteriorId != null && usuarios.buscarPorId(anteriorId) != null) {
-        _preferenciasPorUsuario[anteriorId] = AppPreferencias.actuales;
-      }
-      _usuarioId = nuevoId;
-      AppPreferencias.aplicar(
-        _preferenciasPorUsuario[nuevoId] ?? const PreferenciasUsuario(),
-      );
-      notifyListeners();
-    }
+    if (_usuarioId != null && usuario == null) cerrar();
   }
 
   @override
   void dispose() {
-    usuarios.removeListener(_actualizarUsuario);
+    _usuarios.removeListener(_actualizarUsuario);
+    preferencias.dispose();
     super.dispose();
   }
 }

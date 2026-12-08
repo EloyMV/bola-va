@@ -2,6 +2,7 @@ import '../../../soporte/aplicacion_prueba.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:proyecto/data/services/datos_demo.dart';
 import 'package:proyecto/main.dart';
 import 'package:proyecto/ui/acceso/ui/login_screen.dart';
@@ -52,34 +53,33 @@ void main() {
   testWidgets(
     'Cerrar sesión desde Perfil elimina también las rutas anteriores',
     (tester) async {
-      final navigatorKey = GlobalKey<NavigatorState>();
       const rutaAnterior = Key('ruta-anterior-a-la-sesion');
       await pumpApp(
         tester,
         MaterialApp(
-          navigatorKey: navigatorKey,
           theme: AppTema.claro,
           home: const Scaffold(body: Text('Ruta anterior', key: rutaAnterior)),
         ),
       );
 
-      // Dejamos una ruta real debajo para detectar un cierre que solo haga pop.
-      navigatorKey.currentState!.push<void>(
-        MaterialPageRoute<void>(builder: (_) => const EspaciosScreen()),
-      );
+      // Dejamos rutas reales debajo para detectar un cierre que solo haga pop.
+      final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+      router.push('/espacios');
       await tester.pumpAndSettle();
-      navigatorKey.currentState!.push<void>(
-        MaterialPageRoute<void>(builder: (_) => const PerfilScreen()),
-      );
+      router.push('/perfil');
       await tester.pumpAndSettle();
-      expect(navigatorKey.currentState!.canPop(), isTrue);
+      final navigator = Navigator.of(
+        tester.element(find.byType(PerfilScreen)),
+        rootNavigator: true,
+      );
+      expect(navigator.canPop(), isTrue);
       await pulsar(tester, 'Cerrar sesión');
 
       expect(find.byType(AlertDialog), findsOneWidget);
       await pulsar(tester, 'Cancelar');
       expect(find.byType(PerfilScreen), findsOneWidget);
-      expect(datosPrueba.usuariosRepository.actual!.id, DatosDemo.usuario.id);
-      expect(navigatorKey.currentState!.canPop(), isTrue);
+      expect(datosPrueba.sesion.usuario!.id, DatosDemo.usuario.id);
+      expect(navigator.canPop(), isTrue);
       await pulsar(tester, 'Cerrar sesión');
       await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
       await tester.pumpAndSettle();
@@ -90,13 +90,13 @@ void main() {
       )) {
         expect(campo.controller!.text, isEmpty);
       }
-      expect(datosPrueba.usuariosRepository.actual, isNull);
+      expect(datosPrueba.sesion.usuario, isNull);
       expect(find.byKey(rutaAnterior, skipOffstage: false), findsNothing);
       expect(find.byType(PerfilScreen, skipOffstage: false), findsNothing);
       expect(find.byType(EspaciosScreen, skipOffstage: false), findsNothing);
       expect(find.byType(MisReservasScreen, skipOffstage: false), findsNothing);
-      expect(navigatorKey.currentState!.canPop(), isFalse);
-      expect(await navigatorKey.currentState!.maybePop(), isFalse);
+      expect(navigator.canPop(), isFalse);
+      expect(await navigator.maybePop(), isFalse);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

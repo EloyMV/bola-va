@@ -1,28 +1,39 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'preferencias_usuario.dart';
 
 /// Ajustes del usuario activo; sin sesión se usan los valores iniciales.
-/// ValueNotifier avisa a las pantallas cuando cambia uno de estos valores.
-abstract final class AppPreferencias {
-  static final tema = ValueNotifier<ThemeMode>(ThemeMode.light);
-  static final avisosReservas = ValueNotifier<bool>(false);
-  static final horarioFavorito = ValueNotifier<String>('Tarde');
-  static final escalaTexto = ValueNotifier<double>(1);
-  static final apoyoDaltonismo = ValueNotifier<bool>(false);
-  static final reducirEfectos = ValueNotifier<bool>(false);
+/// Cada sesión conserva su instancia y expone valores de solo lectura a la UI.
+class AppPreferencias {
+  final _tema = ValueNotifier<ThemeMode>(ThemeMode.light);
+  final _avisosReservas = ValueNotifier<bool>(false);
+  final _horarioFavorito = ValueNotifier<String>('Tarde');
+  final _escalaTexto = ValueNotifier<double>(1);
+  final _apoyoDaltonismo = ValueNotifier<bool>(false);
+  final _reducirEfectos = ValueNotifier<bool>(false);
+
+  ValueListenable<ThemeMode> get tema => _tema;
+  ValueListenable<bool> get avisosReservas => _avisosReservas;
+  ValueListenable<String> get horarioFavorito => _horarioFavorito;
+  ValueListenable<double> get escalaTexto => _escalaTexto;
+  ValueListenable<bool> get apoyoDaltonismo => _apoyoDaltonismo;
+  ValueListenable<bool> get reducirEfectos => _reducirEfectos;
 
   // El tema solo necesita reconstruirse al cambiar estas preferencias visuales.
-  static final apariencia = Listenable.merge([
-    tema,
-    apoyoDaltonismo,
-    reducirEfectos,
+  late final Listenable apariencia = Listenable.merge([
+    _tema,
+    _apoyoDaltonismo,
+    _reducirEfectos,
   ]);
-  static final accesibilidad = Listenable.merge([escalaTexto, reducirEfectos]);
+  late final Listenable accesibilidad = Listenable.merge([
+    _escalaTexto,
+    _reducirEfectos,
+  ]);
 
   static const horariosFavoritos = ['Mañana', 'Tarde', 'Noche'];
 
-  static PreferenciasUsuario get actuales => PreferenciasUsuario(
+  PreferenciasUsuario get actuales => PreferenciasUsuario(
     tema: tema.value,
     avisosReservas: avisosReservas.value,
     horarioFavorito: horarioFavorito.value,
@@ -31,12 +42,34 @@ abstract final class AppPreferencias {
     reducirEfectos: reducirEfectos.value,
   );
 
-  static void aplicar(PreferenciasUsuario preferencias) {
-    tema.value = preferencias.tema;
-    avisosReservas.value = preferencias.avisosReservas;
-    horarioFavorito.value = preferencias.horarioFavorito;
-    escalaTexto.value = preferencias.escalaTexto;
-    apoyoDaltonismo.value = preferencias.apoyoDaltonismo;
-    reducirEfectos.value = preferencias.reducirEfectos;
+  void cambiarTema(ThemeMode valor) => _tema.value = valor;
+  void cambiarAvisosReservas(bool valor) => _avisosReservas.value = valor;
+  void cambiarHorarioFavorito(String valor) => _horarioFavorito.value = valor;
+  void cambiarEscalaTexto(double valor) => _escalaTexto.value = valor;
+  void cambiarApoyoDaltonismo(bool valor) => _apoyoDaltonismo.value = valor;
+  void cambiarReducirEfectos(bool valor) => _reducirEfectos.value = valor;
+
+  void restablecerAccesibilidad() {
+    cambiarEscalaTexto(1);
+    cambiarApoyoDaltonismo(false);
+    cambiarReducirEfectos(false);
+  }
+
+  void aplicar(PreferenciasUsuario preferencias) {
+    cambiarTema(preferencias.tema);
+    cambiarAvisosReservas(preferencias.avisosReservas);
+    cambiarHorarioFavorito(preferencias.horarioFavorito);
+    cambiarEscalaTexto(preferencias.escalaTexto);
+    cambiarApoyoDaltonismo(preferencias.apoyoDaltonismo);
+    cambiarReducirEfectos(preferencias.reducirEfectos);
+  }
+
+  void dispose() {
+    _tema.dispose();
+    _avisosReservas.dispose();
+    _horarioFavorito.dispose();
+    _escalaTexto.dispose();
+    _apoyoDaltonismo.dispose();
+    _reducirEfectos.dispose();
   }
 }

@@ -196,13 +196,13 @@ void main() {
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
       expect(find.byType(PerfilScreen), findsOneWidget);
-      expect(datosPrueba.usuariosRepository.actual, isNotNull);
+      expect(datosPrueba.sesion.usuario, isNotNull);
       await tester.tap(find.text('Cerrar sesión'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Cerrar sesión'));
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(datosPrueba.usuariosRepository.actual, isNull);
+      expect(datosPrueba.sesion.usuario, isNull);
       expect(find.byType(PerfilScreen, skipOffstage: false), findsNothing);
       expect(find.byType(NavegacionPrincipal), findsNothing);
       expect(tester.takeException(), isNull);

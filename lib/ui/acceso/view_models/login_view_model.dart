@@ -62,12 +62,11 @@ class LoginViewModel extends ChangeNotifier {
       return null;
     }
     final usuario = _usuarios.autenticar(_identificador, _contrasena);
-    if (usuario == null) {
+    if (usuario == null || !_sesion.iniciar(usuario)) {
       _error = 'Los datos de acceso no son correctos';
       notifyListeners();
       return null;
     }
-    _sesion.iniciar(usuario);
     _completado = true;
     _error = null;
     notifyListeners();

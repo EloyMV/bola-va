@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../espacios/ui/espacios_screen.dart';
 import '../destinos_app.dart';
 
 /// El mismo diálogo y la misma jerarquía de acciones para los tres formularios.
@@ -96,29 +95,13 @@ class _ProteccionFormularioState extends State<ProteccionFormulario> {
     setState(() => _salidaAutorizada = true);
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    final router = GoRouter.maybeOf(context);
-    if (router != null) {
-      if (router.canPop()) {
-        router.pop(result);
-      } else if (widget.alVolverSinRuta != null) {
-        widget.alVolverSinRuta!();
-      } else {
-        router.go(DestinosApp.espacios);
-      }
-      return;
-    }
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop(result);
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop(result);
     } else if (widget.alVolverSinRuta != null) {
       widget.alVolverSinRuta!();
     } else {
-      navigator.pushReplacement<void, void>(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: '/espacios'),
-          builder: (_) => const EspaciosScreen(),
-        ),
-      );
+      router.go(DestinosApp.espacios);
     }
   }
 
