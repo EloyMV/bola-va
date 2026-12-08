@@ -5,6 +5,9 @@ En Flutter, los estilos se definen en Dart mediante temas y widgets.
 
 Versión del proyecto: **1.1.0+2**, igual que `pubspec.yaml`.
 
+Entorno utilizado: **Flutter 3.47.5 y Dart 3.13.4**. Desde la raíz del proyecto,
+ejecuta `flutter pub get` y `flutter run` para abrir la aplicación.
+
 ## Estilos compartidos
 
 El tema se aplica a toda la aplicación desde `lib/main.dart`. En Perfil se puede
@@ -145,14 +148,17 @@ de un usuario registrado. Al intentar abrir una ruta protegida sin sesión,
 el acceso conserva el destino y lo abre después de validar el identificador y
 la contraseña. La query `from` conserva ese destino también al pasar por Registro.
 
+`main` crea las dependencias y el router antes de `runApp`.
 `app_rutas.dart` reúne la configuración y `DestinosApp` evita repetir las
 direcciones. `SesionViewModel` es la única fuente del estado de sesión: el router
 la escucha para proteger las rutas y las pantallas la utilizan para conocer al
 usuario actual y recuperar sus preferencias.
 
-Las secciones Espacios, Mis reservas y Perfil usan `StatefulShellRoute` para
+Las secciones Inicio, Espacios, Mis reservas y Perfil usan `StatefulShellRoute` para
 conservar su estado al cambiar de una a otra. Los identificadores de espacios y
-reservas se leen de la ruta y se buscan en los repositorios en memoria. Una
+reservas se leen de la ruta; cada ViewModel obtiene el modelo de su repositorio
+en memoria. Al cambiar de identificador se crea el estado de ese recurso,
+sin reutilizar la selección o el borrador de otro. Una
 reserva inexistente o ajena muestra el mismo estado «Reserva no disponible».
 Las direcciones desconocidas tienen su propia pantalla y un botón para volver a
 Espacios.
@@ -188,6 +194,12 @@ de demostración del administrador y las cuentas creadas durante la ejecución:
 | Álex García | alex | alex.garcia@bolava.es | padel1234 |
 | Marta Soler | marta | marta.soler@bolava.es | padel1234 |
 | Administrador (demo) | admin | admin@bolava.es | admin |
+
+Este contrato se mantiene por decisión del usuario tras la revisión: difiere del
+enunciado público, que pide nombre y correo sin contraseña y repetir el correo
+en Registro. La adaptación y el recorrido Inicio → Explorar, con Perfil en la
+cabecera, siguen pendientes de aceptación docente; no se presentan como una
+equivalencia ya aprobada.
 
 `LoginViewModel` valida y consulta `UsuariosRepository`: el identificador y la
 contraseña deben corresponder a la misma ficha. Se eliminan espacios exteriores
@@ -262,7 +274,11 @@ los errores que puedan corregirse. Confirmar revalida sesión, disponibilidad,
 datos y precio; guarda una única reserva del usuario actual y sustituye el
 recorrido de edición por la confirmación. Atrás no vuelve al envío. Una revisión
 sin borrador válido vuelve al formulario, y una reserva ajena se trata como
-inexistente. Mis reservas se actualiza al guardar y solo contiene reservas propias.
+inexistente. Mis reservas se actualiza al guardar y solo contiene reservas propias,
+incluidas las pasadas y canceladas. Solo se pueden cancelar reservas futuras
+activas; al cancelar se conserva el ticket con su estado y sin esa acción.
+Consultar una reserva pendiente o cancelada muestra su estado real, junto al
+desglose, los extras contratados y el contacto del espacio.
 
 **Política de borradores:** volver de Revisión al formulario conserva los valores.
 Cambiar de sección, salir de un formulario modificado o limpiarlo pide
@@ -273,9 +289,11 @@ protección antes de navegar. `proteccion_formulario.dart` comparte estilo y
 acciones de los diálogos de descarte, limpieza y cierre de sesión.
 
 Los formularios utilizan las rutas de `go_router` de la parte 1, con los
-identificadores en la dirección y el borrador temporal en `extra`. Las pantallas
-también conservan una alternativa con `Navigator` para montarlas de forma aislada
-en las pruebas. No se añaden bases de datos ni servicios remotos.
+identificadores en la dirección y el borrador temporal en `extra`. Las pruebas
+de pantallas aisladas también montan ese router. `Navigator.pop` únicamente
+cierra diálogos; no existe un segundo recorrido de pantallas con `MaterialPageRoute`.
+Los controladores se crean en `initState`, se sincronizan con el ViewModel y se
+liberan en `dispose`. No se añaden bases de datos ni servicios remotos.
 
 Referencias consultadas: [Formularios de la entrega 2](https://jovisal1.github.io/ApuntesPMDM/proyecto-integrador/entrega-2/formularios/),
 [formulario con ViewModel](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/formulario-con-viewmodel/),
@@ -294,9 +312,10 @@ permite elegir Claro, Oscuro o Sistema, activar recomendaciones al preparar una
 reserva y seleccionar Mañana, Tarde o Noche como horario favorito. La versión se genera desde `pubspec.yaml` con `node tool/generar_version.mjs`
 y la muestra Perfil mediante `AppVersion`. El flujo de publicación ejecuta el generador antes de compilar.
 
-`AppPreferencias` comparte los ajustes con `ValueNotifier`. Al asignar
-un nuevo `.value`, avisa a los `ValueListenableBuilder` que lo están escuchando
-para que actualicen la interfaz. Es una ampliación de los ejemplos básicos del
+`SesionViewModel` posee una instancia de `AppPreferencias`, sin ajustes estáticos
+compartidos entre aplicaciones. Sus métodos actualizan `ValueNotifier` privados
+y los componentes reciben `ValueListenable` de solo lectura para actualizar
+la interfaz. Es una ampliación de los ejemplos básicos del
 curso necesaria para comunicar los ajustes entre pantallas, sin añadir paquetes.
 Referencias oficiales: [ValueNotifier](https://api.flutter.dev/flutter/foundation/ValueNotifier-class.html)
 y [ValueListenableBuilder](https://api.flutter.dev/flutter/widgets/ValueListenableBuilder-class.html).
@@ -387,11 +406,19 @@ persistencia de reservas ni paquetes de gestión de estado externos.
 
 `AppDependencias` crea una instancia del servicio, de cada repositorio y de los
 ViewModels compartidos. `AplicacionScope` los pone al alcance de las pantallas
-mediante `InheritedWidget` y los libera cuando se cierra la aplicación. No hay
+mediante `InheritedWidget`; la raíz libera las instancias que crea. No hay
 repositorios estáticos ni singletons. El montaje pertenece al punto de composición;
 las vistas no importan repositorios ni consultan directamente `DatosDemo`.
 `ListenableBuilder` escucha los `ChangeNotifier` de los ViewModels. Los ViewModels
 de detalle, formulario y opiniones se crean por visita y se liberan en `dispose`.
+
+`UsuariosRepository` consulta y registra cuentas; `SesionViewModel` conserva el
+identificador del usuario activo, el retorno pendiente y sus preferencias.
+`ReservasRepository` recibe una función para consultar ese usuario y una señal
+de cambios de sesión: así comprueba la autoría sin guardar otra sesión ni
+depender de widgets. Los ViewModels exponen sus valores mediante getters y sus
+acciones realizan las validaciones y notificaciones; las colecciones editables
+no se exponen directamente.
 
 Referencias consultadas: [datos por capas de los apuntes](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/formulario-con-viewmodel/datos-por-capas/),
 [vista y dependencias](https://jovisal1.github.io/ApuntesPMDM/formularis-i-navegacio/formulario-con-viewmodel/preparar-la-pantalla/)
