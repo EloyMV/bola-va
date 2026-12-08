@@ -3,7 +3,7 @@
 App de reservas de pistas de pádel en Flutter, con una base visual compartida para desarrollar entre dos personas.
 En Flutter, los estilos se definen en Dart mediante temas y widgets.
 
-Versión del proyecto: **1.1.0+2**, igual que `pubspec.yaml`.
+Versión del proyecto: **1.1.1+3**, igual que `pubspec.yaml`.
 
 Entorno utilizado: **Flutter 3.47.5 y Dart 3.13.4**. Desde la raíz del proyecto,
 ejecuta `flutter pub get` y `flutter run` para abrir la aplicación.
@@ -518,20 +518,29 @@ empaquetador con `BOLA_PWA_SCOPE=/bola-va/app/`; en un dominio raíz se usa
 `/app/`. Los metadatos de `release.json` deben salir del APK verificado con
 `apksigner` y `aapt`, no de valores estimados.
 
+El APK firmado se adjunta a la Release de GitHub `v<versión>`, con el nombre
+indicado en `publicacion/public/release.json`. Antes de subir los cambios a
+`main`, publica esa Release con su APK verificado. El workflow ejecuta
+`node publicacion/scripts/fetch-apk.mjs`: recupera el archivo, comprueba su tamaño
+y SHA-256 y lo incorpora a Pages. Si falta o no coincide, se detiene la publicación.
+El binario y la firma privada siguen fuera de Git.
+
 ### Actualizar el enlace de GitHub Pages
 
 El sitio se mantiene en https://eloymv.github.io/bola-va/ y la aplicación se abre
 en https://eloymv.github.io/bola-va/app/.
 
 Al subir a `main` cambios de `lib/`, `assets/`, `web/`, `pubspec`, el empaquetador
-o los archivos de publicación, GitHub Actions compila de nuevo la web con Flutter
-3.47.5 y publica el resultado. Ya no depende de actualizar a mano la copia
+o los archivos de publicación, GitHub Actions recupera el APK de la Release,
+compila de nuevo la web con Flutter 3.47.5 y publica ambos. Ya no depende de actualizar a mano la copia
 compilada de `publicacion/public/app/`. También se puede ejecutar **Publish Bola
 Va → Run workflow** desde la pestaña Actions del repositorio. Hay que esperar a
 que termine correctamente el trabajo `deploy` para dar la página por actualizada.
 
-La descarga de Android sigue utilizando el APK preparado en `publicacion/public/apk/`;
-publicar la web no recompila ni cambia la firma de Android.
+La descarga de Android sigue utilizando `apk/<nombre>` en el mismo sitio. El
+workflow recupera ese archivo en `publicacion/public/apk/`; no recompila Android
+ni cambia su firma. Para publicar una nueva versión de Android hay que compilarla,
+incrementar su versión y número de compilación y actualizar la Release y sus metadatos.
 
 La firma release y su contraseña viven en `.private/android/`, excluida de Git.
 Conserva una copia privada y segura de toda esa carpeta: las versiones futuras

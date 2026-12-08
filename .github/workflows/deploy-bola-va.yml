@@ -15,6 +15,7 @@ on:
       - tool/generar_version.mjs
       - publicacion/public/**
       - publicacion/scripts/build.mjs
+      - publicacion/scripts/fetch-apk.mjs
       - .github/workflows/deploy-bola-va.yml
 
 permissions:
@@ -33,6 +34,8 @@ jobs:
     steps:
       - name: Checkout application
         uses: actions/checkout@v4
+      - name: Download verified Android release
+        run: node publicacion/scripts/fetch-apk.mjs
       - name: Set up Flutter
         run: |
           git clone --depth 1 --branch 3.47.5 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
