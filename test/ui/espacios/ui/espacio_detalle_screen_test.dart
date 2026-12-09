@@ -2,6 +2,7 @@ import '../../../soporte/aplicacion_prueba.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proyecto/ui/core/theme/app_colores.dart';
 import 'package:proyecto/ui/core/theme/app_tema.dart';
 import 'package:proyecto/ui/espacios/ui/espacio_detalle_screen.dart';
 import 'package:proyecto/ui/reservas/ui/nueva_reserva_screen.dart';
@@ -30,6 +31,11 @@ void main() {
     'Las pestañas separan reserva, información y opiniones con siete días',
     (tester) async {
       await abrir(tester);
+      final pestanas = tester.widget<TabBar>(
+        find.ancestor(of: find.text('Reserva'), matching: find.byType(TabBar)),
+      );
+      expect(pestanas.labelColor, AppColores.primario);
+      expect(pestanas.indicatorColor, AppColores.primario);
       final selector = tester.widget<SelectorDisponibilidad>(
         find.byType(SelectorDisponibilidad),
       );

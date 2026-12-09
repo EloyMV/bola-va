@@ -2,7 +2,7 @@
 
 ## Documentación y nivel del curso
 
-- Referencia principal del usuario: https://jovisal1.github.io/ApuntesPMDM/introduccion-a-flutter/
+- Referencia principal del usuario: https://jovisal1.github.io/ApuntesPMDM/flutter/
 - Priorizar los conceptos, técnicas y ejemplos incluidos en esa documentación y los contenidos que el usuario indique que ya ha estudiado.
 - Evitar introducir técnicas, patrones, bibliotecas o herramientas que el usuario no haya dado, salvo que sea realmente necesario para resolver su petición.
 - Antes de utilizar algo nuevo para el usuario, avisarle y explicarle con lenguaje sencillo qué es, para qué sirve y por qué hace falta en ese caso.

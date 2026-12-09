@@ -90,6 +90,8 @@ class _DetalleState extends State<EspacioDetalleScreen> {
   Widget _detalle(BuildContext context) {
     final espacio = vm!.espacio;
     if (espacio == null) return const EspacioNoEncontrado();
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final colorSeleccionado = oscuro ? AppColores.acento : AppColores.primario;
     return DefaultTabController(
       length: 3,
       child: PaginaBase(
@@ -99,9 +101,9 @@ class _DetalleState extends State<EspacioDetalleScreen> {
         desplazar: false,
         pestanas: TabBar(
           isScrollable: true,
-          labelColor: AppColores.acento,
+          labelColor: colorSeleccionado,
           unselectedLabelColor: Theme.of(context).appBarTheme.foregroundColor,
-          indicatorColor: AppColores.acento,
+          indicatorColor: colorSeleccionado,
           dividerColor: Colors.transparent,
           tabs: const [
             Tab(text: 'Reserva'),
